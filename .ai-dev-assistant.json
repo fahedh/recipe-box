@@ -1,5 +1,5 @@
 {
-  "install": ["npm", "install"],
+  "install": ["npm", "ci"],
   "checks": [["npm", "run", "check"]],
   "startCommand": ["npm", "run", "dev"],
   "devServerUrl": "http://localhost:5173/",
