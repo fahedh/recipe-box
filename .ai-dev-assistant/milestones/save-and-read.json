@@ -1,0 +1,13 @@
+{
+  "milestone": "save-and-read",
+  "checks": {
+    "add-recipe-kept": {
+      "test": "add-recipe-kept: a saved recipe is still there when the page is loaded again",
+      "file": "src/recipes.test.ts"
+    },
+    "empty-first-visit": {
+      "test": "empty-first-visit: with nothing saved the list is empty and shows the empty state",
+      "file": "src/recipes.test.ts"
+    }
+  }
+}

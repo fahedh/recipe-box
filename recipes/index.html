@@ -9,7 +9,39 @@
   <body>
     <main>
       <h1>Recipes</h1>
-      <p class="muted">Your saved recipes will be here.</p>
+
+      <section id="list-view" aria-label="Saved recipes">
+        <div id="empty-state" hidden>
+          <p>You have no recipes yet.</p>
+          <button type="button" class="big-button" data-action="add">Add your first recipe</button>
+        </div>
+        <div id="list-state" hidden>
+          <ul id="recipe-list" class="recipe-list"></ul>
+          <button type="button" data-action="add">Add a recipe</button>
+        </div>
+      </section>
+
+      <section id="form-view" aria-label="Add a recipe" hidden>
+        <h2>Add a recipe</h2>
+        <form id="add-form" novalidate>
+          <label for="recipe-name">Name</label>
+          <input id="recipe-name" name="name" type="text" autocomplete="off" />
+
+          <label for="recipe-ingredients">Ingredients</label>
+          <p class="muted hint">One ingredient on each line.</p>
+          <textarea id="recipe-ingredients" name="ingredients" rows="6"></textarea>
+
+          <label for="recipe-steps">Steps</label>
+          <p class="muted hint">One step on each line.</p>
+          <textarea id="recipe-steps" name="steps" rows="6"></textarea>
+
+          <p id="form-error" class="error" role="alert"></p>
+
+          <button type="submit" class="big-button">Save</button>
+          <button type="button" id="cancel-add">Cancel</button>
+        </form>
+      </section>
+
       <nav aria-label="Main">
         <ul>
           <li><a class="button" href="../">Home</a></li>
@@ -17,5 +49,6 @@
         </ul>
       </nav>
     </main>
+    <script type="module" src="../src/recipes-page.ts"></script>
   </body>
 </html>
