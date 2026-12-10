@@ -1,0 +1,10 @@
+{
+  "install": ["npm", "ci"],
+  "checks": [["npm", "run", "check"]],
+  "startCommand": ["npm", "run", "dev"],
+  "devServerUrl": "http://localhost:5173/",
+  "devServer": {
+    "command": ["npm", "run", "dev"],
+    "url": "http://localhost:5173/"
+  }
+}
