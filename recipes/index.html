@@ -21,8 +21,23 @@
         </div>
       </section>
 
+      <section id="recipe-view" aria-label="Recipe" hidden>
+        <a class="button back-button" href="./">Back</a>
+        <h2 id="view-name" class="view-name"></h2>
+        <h3>Ingredients</h3>
+        <ul id="view-ingredients" class="ingredients"></ul>
+        <h3>Steps</h3>
+        <ol id="view-steps" class="steps"></ol>
+        <button type="button" id="edit-recipe" class="big-button">Edit</button>
+      </section>
+
+      <section id="missing-view" aria-label="Recipe not found" hidden>
+        <p>That recipe could not be found. It may have been removed.</p>
+        <a class="button back-button" href="./">Back to recipes</a>
+      </section>
+
       <section id="form-view" aria-label="Add a recipe" hidden>
-        <h2>Add a recipe</h2>
+        <h2 id="form-title">Add a recipe</h2>
         <form id="add-form" novalidate>
           <label for="recipe-name">Name</label>
           <input id="recipe-name" name="name" type="text" autocomplete="off" />

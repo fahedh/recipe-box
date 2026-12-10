@@ -113,6 +113,52 @@ export function addRecipe(
   return saved ? { ok: true, recipe } : { ok: false, error: 'storage-failed' };
 }
 
+/** Find one saved recipe by its id, or undefined when there is none with that id. */
+export function findRecipe(recipes: Recipe[], id: string): Recipe | undefined {
+  return recipes.find((recipe) => recipe.id === id);
+}
+
+/** Read the recipe id from the page address, e.g. "?id=abc" gives "abc". Null when absent or empty. */
+export function recipeIdFromSearch(search: string): string | null {
+  const id = new URLSearchParams(search).get('id');
+  return id === null || id.trim() === '' ? null : id;
+}
+
+/** The address (relative to the recipes page) that opens one recipe. */
+export function recipeLink(id: string): string {
+  return `?id=${encodeURIComponent(id)}`;
+}
+
+export type UpdateResult =
+  | { ok: true; recipe: Recipe }
+  | { ok: false; error: 'name-empty' | 'not-found' | 'storage-failed' };
+
+/**
+ * Change a saved recipe in place: same id and same place in the list, new name,
+ * ingredients and steps. Nothing is written unless the whole update works.
+ */
+export function updateRecipe(
+  store: KeyValueStore,
+  id: string,
+  input: RecipeInput,
+  now: number = Date.now(),
+): UpdateResult {
+  const name = input.name.trim();
+  if (name === '') return { ok: false, error: 'name-empty' };
+  const recipes = loadRecipes(store);
+  const index = recipes.findIndex((recipe) => recipe.id === id);
+  if (index === -1) return { ok: false, error: 'not-found' };
+  const recipe: Recipe = {
+    id,
+    name,
+    ingredients: input.ingredients.map((line) => line.trim()).filter((line) => line !== ''),
+    steps: input.steps.map((line) => line.trim()).filter((line) => line !== ''),
+    updatedAt: now,
+  };
+  const next = recipes.map((existing, i) => (i === index ? recipe : existing));
+  return saveAllRecipes(store, next) ? { ok: true, recipe } : { ok: false, error: 'storage-failed' };
+}
+
 /** What the recipes page shows: the empty state with its big button, or the list. */
 export function listMode(recipes: Recipe[]): 'empty' | 'list' {
   return recipes.length === 0 ? 'empty' : 'list';
