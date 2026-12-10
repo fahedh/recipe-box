@@ -79,3 +79,96 @@ button:focus-visible {
 .muted {
   color: var(--muted);
 }
+
+[hidden] {
+  display: none !important;
+}
+
+h2 {
+  font-size: 1.3rem;
+  line-height: 1.25;
+  margin: 0.5rem 0 1rem;
+}
+
+/* Forms: full-width fields, big enough to tap and type in. */
+label {
+  display: block;
+  font-weight: 600;
+  margin: 1rem 0 0.25rem;
+}
+
+.hint {
+  margin: 0 0 0.25rem;
+}
+
+input[type='text'],
+textarea {
+  display: block;
+  width: 100%;
+  min-height: var(--touch);
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  color: var(--text);
+  background: #ffffff;
+  border: 2px solid var(--line);
+  border-radius: 0.5rem;
+}
+
+input[type='text']:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--button-border);
+  outline-offset: 2px;
+}
+
+form button {
+  width: 100%;
+  margin-top: 0.75rem;
+}
+
+.error {
+  color: #9b1c1c;
+  font-weight: 600;
+  margin: 0.75rem 0 0;
+}
+
+.error:empty {
+  display: none;
+}
+
+/* The one big call to action on an empty first visit. */
+.big-button {
+  min-height: 5rem;
+  width: 100%;
+  font-size: 1.4rem;
+}
+
+#empty-state,
+#list-state {
+  margin-bottom: 1.5rem;
+}
+
+/* Saved recipes as big rows. */
+.recipe-list {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.recipe-row {
+  display: flex;
+  align-items: center;
+  min-height: 4rem;
+  padding: 0.5rem 1rem;
+  font-size: 1.2rem;
+  font-weight: 600;
+  background: #ffffff;
+  border: 2px solid var(--line);
+  border-radius: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+#list-state > button {
+  width: 100%;
+}
