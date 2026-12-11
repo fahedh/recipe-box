@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Recipes - Recipe Box</title>
+    <link rel="stylesheet" href="../src/styles.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Recipes</h1>
+
+      <section id="list-view" aria-label="Saved recipes">
+        <div id="empty-state" hidden>
+          <p>You have no recipes yet.</p>
+          <button type="button" class="big-button" data-action="add">Add your first recipe</button>
+        </div>
+        <div id="list-state" hidden>
+          <ul id="recipe-list" class="recipe-list"></ul>
+          <button type="button" data-action="add">Add a recipe</button>
+        </div>
+
+        <div id="export-reminder" class="reminder" role="status" hidden>
+          <p>
+            You have changed your recipes since you last saved a backup. Tap Export to keep them
+            safe.
+          </p>
+        </div>
+
+        <div id="backup" class="backup">
+          <h2>Back up your recipes</h2>
+          <p class="muted">
+            Export saves all your recipes to a file. Import loads a saved file back.
+          </p>
+          <button type="button" id="export-recipes">Export</button>
+          <button type="button" id="import-recipes">Import</button>
+          <input
+            id="import-file"
+            type="file"
+            accept=".json,application/json"
+            hidden
+            aria-label="Choose a Recipe Box file to import"
+          />
+          <p id="backup-message" class="backup-message" role="status"></p>
+        </div>
+      </section>
+
+      <section id="recipe-view" aria-label="Recipe" hidden>
+        <a class="button back-button" href="./">Back</a>
+        <h2 id="view-name" class="view-name"></h2>
+        <h3>Ingredients</h3>
+        <ul id="view-ingredients" class="ingredients"></ul>
+        <h3>Steps</h3>
+        <ol id="view-steps" class="steps"></ol>
+        <button type="button" id="edit-recipe" class="big-button">Edit</button>
+        <button type="button" id="delete-recipe" class="danger-button">Delete recipe</button>
+      </section>
+
+      <section id="confirm-view" aria-label="Delete this recipe?" hidden>
+        <h2>Delete this recipe?</h2>
+        <p id="confirm-text"></p>
+        <p class="muted">This cannot be undone.</p>
+        <button type="button" id="confirm-delete" class="big-button danger-button">Delete</button>
+        <button type="button" id="cancel-delete" class="big-button">Cancel</button>
+      </section>
+
+      <section id="missing-view" aria-label="Recipe not found" hidden>
+        <p>That recipe could not be found. It may have been removed.</p>
+        <a class="button back-button" href="./">Back to recipes</a>
+      </section>
+
+      <section id="form-view" aria-label="Add a recipe" hidden>
+        <h2 id="form-title">Add a recipe</h2>
+        <form id="add-form" novalidate>
+          <label for="recipe-name">Name</label>
+          <input id="recipe-name" name="name" type="text" autocomplete="off" />
+
+          <label for="recipe-ingredients">Ingredients</label>
+          <p class="muted hint">One ingredient on each line.</p>
+          <textarea id="recipe-ingredients" name="ingredients" rows="6"></textarea>
+
+          <label for="recipe-steps">Steps</label>
+          <p class="muted hint">One step on each line.</p>
+          <textarea id="recipe-steps" name="steps" rows="6"></textarea>
+
+          <p id="form-error" class="error" role="alert"></p>
+
+          <button type="submit" class="big-button">Save</button>
+          <button type="button" id="cancel-add">Cancel</button>
+        </form>
+      </section>
+
+      <nav aria-label="Main">
+        <ul>
+          <li><a class="button" href="../">Home</a></li>
+          <li><a class="button" href="../shopping-list/">Shopping list</a></li>
+        </ul>
+      </nav>
+    </main>
+    <script type="module" src="../src/recipes-page.ts"></script>
+  </body>
+</html>
