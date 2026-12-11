@@ -169,6 +169,56 @@ form button {
   overflow-wrap: anywhere;
 }
 
+a.recipe-row {
+  color: var(--text);
+  text-decoration: none;
+}
+
+a.recipe-row:focus-visible {
+  outline: 3px solid var(--button-border);
+  outline-offset: 2px;
+}
+
 #list-state > button {
+  width: 100%;
+}
+
+/* Reading a recipe: large text, generous spacing, easy to read at arm's length. */
+.back-button {
+  margin-bottom: 1rem;
+}
+
+.view-name {
+  font-size: 1.8rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+#recipe-view h3 {
+  font-size: 1.3rem;
+  margin: 1.5rem 0 0.75rem;
+}
+
+.ingredients,
+.steps {
+  margin: 0 0 1.5rem;
+  padding-left: 1.75rem;
+  font-size: 1.2rem;
+  line-height: 1.6;
+}
+
+.ingredients li {
+  margin-bottom: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.steps li {
+  margin-bottom: 1.25rem;
+  padding-left: 0.25rem;
+  overflow-wrap: anywhere;
+}
+
+#recipe-view > .big-button,
+#missing-view > .back-button {
   width: 100%;
 }

@@ -1,10 +1,15 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   STORAGE_KEY,
   addRecipe,
+  findRecipe,
   listMode,
   loadRecipes,
   parseLines,
+  recipeIdFromSearch,
+  recipeLink,
+  updateRecipe,
   type KeyValueStore,
 } from './recipes';
 
@@ -93,6 +98,105 @@ describe('recipe storage', () => {
     const good = { id: 'a', name: 'Good', ingredients: ['x'], steps: ['y'], updatedAt: 1 };
     const raw = JSON.stringify([good, { id: 'b', name: 5 }, null, 'text']);
     expect(loadRecipes(fakeStore({ [STORAGE_KEY]: raw }))).toEqual([good]);
+  });
+
+  it('edit-recipe-kept: an edited recipe keeps its change when the page is loaded again', () => {
+    const store = fakeStore();
+    addRecipe(store, { name: 'First', ingredients: ['a'], steps: ['one'] }, 1);
+    const added = addRecipe(store, { name: 'Pancakes', ingredients: ['2 eggs'], steps: ['Mix'] }, 2);
+    if (!added.ok) throw new Error('setup failed');
+
+    const result = updateRecipe(
+      store,
+      added.recipe.id,
+      { name: '  Thick pancakes ', ingredients: ['3 eggs', '', '1 cup flour'], steps: ['Mix', 'Fry'] },
+      99,
+    );
+    expect(result.ok).toBe(true);
+
+    // A new load, as after closing and reopening the browser.
+    const reloaded = loadRecipes(fakeStore(store.data));
+    expect(reloaded.map((r) => r.name)).toEqual(['First', 'Thick pancakes']);
+    expect(reloaded[1]).toEqual({
+      id: added.recipe.id,
+      name: 'Thick pancakes',
+      ingredients: ['3 eggs', '1 cup flour'],
+      steps: ['Mix', 'Fry'],
+      updatedAt: 99,
+    });
+    expect(reloaded[0]).toMatchObject({ name: 'First', ingredients: ['a'], steps: ['one'] });
+  });
+
+  it('refuses to update with an empty name or an unknown id and changes nothing', () => {
+    const store = fakeStore();
+    const added = addRecipe(store, { name: 'Soup', ingredients: ['water'], steps: ['Boil'] });
+    if (!added.ok) throw new Error('setup failed');
+    const before = store.data[STORAGE_KEY];
+    const input = { name: 'x', ingredients: [], steps: [] };
+    expect(updateRecipe(store, added.recipe.id, { ...input, name: '  ' })).toEqual({
+      ok: false,
+      error: 'name-empty',
+    });
+    expect(updateRecipe(store, 'no-such-id', input)).toEqual({ ok: false, error: 'not-found' });
+    expect(store.data[STORAGE_KEY]).toBe(before);
+  });
+
+  it('reports a failed update when storage refuses', () => {
+    const store = fakeStore();
+    const added = addRecipe(store, { name: 'Soup', ingredients: [], steps: [] });
+    if (!added.ok) throw new Error('setup failed');
+    const full: KeyValueStore = {
+      getItem: (key) => store.getItem(key),
+      setItem: () => {
+        throw new Error('full');
+      },
+    };
+    expect(updateRecipe(full, added.recipe.id, { name: 'New', ingredients: [], steps: [] })).toEqual({
+      ok: false,
+      error: 'storage-failed',
+    });
+    expect(loadRecipes(store)[0]?.name).toBe('Soup');
+  });
+
+  it('finds a recipe by id and reads the id from the page address', () => {
+    const store = fakeStore();
+    const added = addRecipe(store, { name: 'Soup', ingredients: [], steps: [] });
+    if (!added.ok) throw new Error('setup failed');
+    const recipes = loadRecipes(store);
+    expect(findRecipe(recipes, added.recipe.id)?.name).toBe('Soup');
+    expect(findRecipe(recipes, 'nope')).toBeUndefined();
+    expect(recipeIdFromSearch('?id=abc')).toBe('abc');
+    expect(recipeIdFromSearch(recipeLink('a b&c'))).toBe('a b&c');
+    expect(recipeIdFromSearch('')).toBeNull();
+    expect(recipeIdFromSearch('?id=')).toBeNull();
+  });
+
+  it('read-on-phone: the recipe view is built for a phone with big text and no pinch-zoom', () => {
+    const html = readFileSync(new URL('../recipes/index.html', import.meta.url), 'utf8');
+    const css = readFileSync(new URL('./styles.css', import.meta.url), 'utf8');
+
+    // The viewport tag makes the page phone width, and zoom is never switched off.
+    expect(html).toContain('<meta name="viewport" content="width=device-width, initial-scale=1" />');
+    expect(html).not.toMatch(/user-scalable\s*=\s*no|maximum-scale/);
+
+    // The view has a name, ingredients, numbered steps, a Back and an Edit button.
+    expect(html).toMatch(/<h2 id="view-name"/);
+    expect(html).toMatch(/<ul id="view-ingredients"/);
+    expect(html).toMatch(/<ol id="view-steps"/);
+    expect(html).toMatch(/class="button back-button" href=".\/">Back</);
+    expect(html).toMatch(/id="edit-recipe"[^>]*>Edit</);
+
+    // Base text is 20px; steps are at least 22px (rem is the 20px base).
+    const base = /html\s*\{[^}]*font-size:\s*(\d+)px/.exec(css);
+    expect(Number(base?.[1])).toBeGreaterThanOrEqual(20);
+    const steps = /\.steps\s*\{[^}]*font-size:\s*([\d.]+)rem/.exec(css);
+    expect(Number(steps?.[1]) * Number(base?.[1])).toBeGreaterThanOrEqual(22);
+    const ingredients = /\.ingredients,\s*\.steps\s*\{[^}]*font-size:\s*([\d.]+)rem/.exec(css);
+    expect(Number(ingredients?.[1]) * Number(base?.[1])).toBeGreaterThanOrEqual(22);
+
+    // Buttons and links are at least 48px to tap.
+    expect(css).toMatch(/--touch:\s*48px/);
+    expect(css).toMatch(/min-height:\s*var\(--touch\)/);
   });
 
   it('survives storage that throws', () => {

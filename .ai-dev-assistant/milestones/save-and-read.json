@@ -8,6 +8,14 @@
     "empty-first-visit": {
       "test": "empty-first-visit: with nothing saved the list is empty and shows the empty state",
       "file": "src/recipes.test.ts"
+    },
+    "read-on-phone": {
+      "test": "read-on-phone: the recipe view is built for a phone with big text and no pinch-zoom",
+      "file": "src/recipes.test.ts"
+    },
+    "edit-recipe-kept": {
+      "test": "edit-recipe-kept: an edited recipe keeps its change when the page is loaded again",
+      "file": "src/recipes.test.ts"
     }
   }
 }
