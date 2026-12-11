@@ -19,6 +19,30 @@
           <ul id="recipe-list" class="recipe-list"></ul>
           <button type="button" data-action="add">Add a recipe</button>
         </div>
+
+        <div id="export-reminder" class="reminder" role="status" hidden>
+          <p>
+            You have changed your recipes since you last saved a backup. Tap Export to keep them
+            safe.
+          </p>
+        </div>
+
+        <div id="backup" class="backup">
+          <h2>Back up your recipes</h2>
+          <p class="muted">
+            Export saves all your recipes to a file. Import loads a saved file back.
+          </p>
+          <button type="button" id="export-recipes">Export</button>
+          <button type="button" id="import-recipes">Import</button>
+          <input
+            id="import-file"
+            type="file"
+            accept=".json,application/json"
+            hidden
+            aria-label="Choose a Recipe Box file to import"
+          />
+          <p id="backup-message" class="backup-message" role="status"></p>
+        </div>
       </section>
 
       <section id="recipe-view" aria-label="Recipe" hidden>
@@ -29,6 +53,15 @@
         <h3>Steps</h3>
         <ol id="view-steps" class="steps"></ol>
         <button type="button" id="edit-recipe" class="big-button">Edit</button>
+        <button type="button" id="delete-recipe" class="danger-button">Delete recipe</button>
+      </section>
+
+      <section id="confirm-view" aria-label="Delete this recipe?" hidden>
+        <h2>Delete this recipe?</h2>
+        <p id="confirm-text"></p>
+        <p class="muted">This cannot be undone.</p>
+        <button type="button" id="confirm-delete" class="big-button danger-button">Delete</button>
+        <button type="button" id="cancel-delete" class="big-button">Cancel</button>
       </section>
 
       <section id="missing-view" aria-label="Recipe not found" hidden>

@@ -1,11 +1,21 @@
 import {
+  EXPORT_FILE_NAME,
+  finishExport,
+  importErrorMessage,
+  importRecipes,
+  importSummary,
+  prepareExport,
+} from './backup';
+import {
   addRecipe,
+  deleteRecipe,
   findRecipe,
   listMode,
   loadRecipes,
   parseLines,
   recipeIdFromSearch,
   recipeLink,
+  shouldShowReminder,
   updateRecipe,
   type Recipe,
 } from './recipes';
@@ -32,14 +42,26 @@ const nameInput = must<HTMLInputElement>('recipe-name');
 const ingredientsInput = must<HTMLTextAreaElement>('recipe-ingredients');
 const stepsInput = must<HTMLTextAreaElement>('recipe-steps');
 const formError = must<HTMLElement>('form-error');
+const confirmView = must<HTMLElement>('confirm-view');
+const confirmText = must<HTMLElement>('confirm-text');
+const reminder = must<HTMLElement>('export-reminder');
+const backupMessage = must<HTMLElement>('backup-message');
+const importInput = must<HTMLInputElement>('import-file');
 
 /** The recipe being edited, or null when the form is adding a new one. */
 let editingId: string | null = null;
 
 function showOnly(view: HTMLElement): void {
-  for (const section of [listView, recipeView, missingView, formView]) {
+  for (const section of [listView, recipeView, missingView, formView, confirmView]) {
     section.hidden = section !== view;
   }
+  // A message about a backup or a delete belongs to the list only.
+  if (view !== listView) showBackupMessage('', false);
+}
+
+function showBackupMessage(text: string, isError: boolean): void {
+  backupMessage.textContent = text;
+  backupMessage.classList.toggle('is-error', isError);
 }
 
 function renderList(): void {
@@ -47,6 +69,7 @@ function renderList(): void {
   const mode = listMode(recipes);
   emptyState.hidden = mode !== 'empty';
   listState.hidden = mode !== 'list';
+  reminder.hidden = !shouldShowReminder(window.localStorage, recipes);
   recipeList.replaceChildren(
     ...recipes.map((recipe) => {
       const row = document.createElement('li');
@@ -133,6 +156,102 @@ must<HTMLButtonElement>('edit-recipe').addEventListener('click', () => {
 });
 
 must<HTMLButtonElement>('cancel-add').addEventListener('click', leaveForm);
+
+/** The recipe the page address points to, if it is saved. */
+function currentRecipe(): Recipe | undefined {
+  const id = recipeIdFromSearch(window.location.search);
+  return id === null ? undefined : findRecipe(loadRecipes(window.localStorage), id);
+}
+
+// Deleting always asks first. Only the big Delete on the question really deletes.
+must<HTMLButtonElement>('delete-recipe').addEventListener('click', () => {
+  const recipe = currentRecipe();
+  if (!recipe) return;
+  confirmText.textContent = `Do you want to delete "${recipe.name}"?`;
+  showOnly(confirmView);
+  window.scrollTo(0, 0);
+});
+
+must<HTMLButtonElement>('cancel-delete').addEventListener('click', () => {
+  const recipe = currentRecipe();
+  if (recipe) {
+    showRecipe(recipe.id);
+  } else {
+    showList();
+  }
+});
+
+must<HTMLButtonElement>('confirm-delete').addEventListener('click', () => {
+  const recipe = currentRecipe();
+  if (!recipe) {
+    showOnly(missingView);
+    return;
+  }
+  const result = deleteRecipe(window.localStorage, recipe.id);
+  if (!result.ok && result.error === 'storage-failed') {
+    confirmText.textContent =
+      'The recipe could not be deleted. The phone may be blocking storage. It is still saved.';
+    return;
+  }
+  // Back to the plain list address so a reload does not look for the deleted recipe.
+  window.history.replaceState(null, '', window.location.pathname);
+  showList();
+  showBackupMessage(`"${recipe.name}" was deleted.`, false);
+});
+
+// Export: one file with every recipe, then the reminder goes away.
+must<HTMLButtonElement>('export-recipes').addEventListener('click', () => {
+  const result = prepareExport(window.localStorage);
+  if (!result.ok) {
+    showBackupMessage('You have no recipes to export yet.', true);
+    return;
+  }
+  const blob = new Blob([result.text], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = EXPORT_FILE_NAME;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 1000);
+  finishExport(window.localStorage);
+  showBackupMessage(
+    `Saved ${result.count} ${result.count === 1 ? 'recipe' : 'recipes'} to ${EXPORT_FILE_NAME}.`,
+    false,
+  );
+  renderList();
+});
+
+// Import: read the chosen file, check it, and merge it in.
+must<HTMLButtonElement>('import-recipes').addEventListener('click', () => {
+  importInput.click();
+});
+
+importInput.addEventListener('change', () => {
+  const file = importInput.files?.[0];
+  if (!file) return;
+  file
+    .text()
+    .then((text) => {
+      const result = importRecipes(window.localStorage, text);
+      if (result.ok) {
+        showBackupMessage(importSummary(result), false);
+      } else {
+        showBackupMessage(importErrorMessage(result.error), true);
+      }
+    })
+    .catch(() => {
+      showBackupMessage(importErrorMessage('not-json'), true);
+    })
+    .finally(() => {
+      // Clear the choice so picking the same file again still runs.
+      importInput.value = '';
+      renderList();
+    });
+});
 
 form.addEventListener('submit', (event) => {
   event.preventDefault();
