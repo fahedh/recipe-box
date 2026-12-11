@@ -1,0 +1,21 @@
+{
+  "milestone": "export-import-safety",
+  "checks": {
+    "export-file": {
+      "test": "export-file: export gives one versioned file with all saved recipes",
+      "file": "src/backup.test.ts"
+    },
+    "import-file": {
+      "test": "import-file: importing an export brings the recipes back and importing twice does not duplicate",
+      "file": "src/backup.test.ts"
+    },
+    "confirm-delete": {
+      "test": "confirm-delete: deleting asks first, cancelling keeps the recipe and confirming removes it",
+      "file": "src/backup.test.ts"
+    },
+    "export-reminder": {
+      "test": "export-reminder: the reminder shows after a change and goes away after exporting",
+      "file": "src/backup.test.ts"
+    }
+  }
+}

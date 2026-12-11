@@ -24,11 +24,46 @@ export interface KeyValueStore {
 /** Versioned key: a future change to the saved shape can use v2 without clashing. */
 export const STORAGE_KEY = 'recipe-box:v1';
 
+/** Marker kept next to the recipes: "1" when recipes changed since the last export, "0" after it. */
+export const CHANGED_KEY = 'recipe-box:changed-since-export:v1';
+
+/** Remember that the recipes changed, so the page can remind the owner to export. Never throws. */
+export function markChanged(store: KeyValueStore): void {
+  try {
+    store.setItem(CHANGED_KEY, '1');
+  } catch {
+    // The recipes matter more than the reminder.
+  }
+}
+
+/** Forget the change marker, after the recipes were exported. Never throws. */
+export function clearChanged(store: KeyValueStore): void {
+  try {
+    store.setItem(CHANGED_KEY, '0');
+  } catch {
+    // Nothing more to do: the reminder just stays.
+  }
+}
+
+/** True when the marker is set. */
+export function hasChangedSinceExport(store: KeyValueStore): boolean {
+  try {
+    return store.getItem(CHANGED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/** Show the reminder only while the marker is set and at least one recipe exists. */
+export function shouldShowReminder(store: KeyValueStore, recipes: Recipe[]): boolean {
+  return recipes.length > 0 && hasChangedSinceExport(store);
+}
+
 function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === 'string');
 }
 
-function isRecipe(value: unknown): value is Recipe {
+export function isRecipe(value: unknown): value is Recipe {
   if (typeof value !== 'object' || value === null) return false;
   const v = value as Record<string, unknown>;
   return (
@@ -110,7 +145,9 @@ export function addRecipe(
     updatedAt: now,
   };
   const saved = saveAllRecipes(store, [...loadRecipes(store), recipe]);
-  return saved ? { ok: true, recipe } : { ok: false, error: 'storage-failed' };
+  if (!saved) return { ok: false, error: 'storage-failed' };
+  markChanged(store);
+  return { ok: true, recipe };
 }
 
 /** Find one saved recipe by its id, or undefined when there is none with that id. */
@@ -156,7 +193,25 @@ export function updateRecipe(
     updatedAt: now,
   };
   const next = recipes.map((existing, i) => (i === index ? recipe : existing));
-  return saveAllRecipes(store, next) ? { ok: true, recipe } : { ok: false, error: 'storage-failed' };
+  if (!saveAllRecipes(store, next)) return { ok: false, error: 'storage-failed' };
+  markChanged(store);
+  return { ok: true, recipe };
+}
+
+export type DeleteResult = { ok: true } | { ok: false; error: 'not-found' | 'storage-failed' };
+
+/**
+ * Remove one saved recipe for good. The page only calls this after the owner confirmed.
+ * Nothing is written when the id is unknown or the browser refuses.
+ */
+export function deleteRecipe(store: KeyValueStore, id: string): DeleteResult {
+  const recipes = loadRecipes(store);
+  if (!recipes.some((recipe) => recipe.id === id)) return { ok: false, error: 'not-found' };
+  if (!saveAllRecipes(store, recipes.filter((recipe) => recipe.id !== id))) {
+    return { ok: false, error: 'storage-failed' };
+  }
+  markChanged(store);
+  return { ok: true };
 }
 
 /** What the recipes page shows: the empty state with its big button, or the list. */

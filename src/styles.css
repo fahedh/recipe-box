@@ -218,7 +218,68 @@ a.recipe-row:focus-visible {
   overflow-wrap: anywhere;
 }
 
-#recipe-view > .big-button,
+#recipe-view > button,
+#confirm-view > button,
 #missing-view > .back-button {
   width: 100%;
+}
+
+#recipe-view > button,
+#confirm-view > button {
+  margin-top: 0.75rem;
+}
+
+#recipe-view,
+#confirm-view {
+  margin-bottom: 1.5rem;
+}
+
+/* Delete is always clearly marked in red, and never the first thing to tap by accident. */
+.danger-button {
+  color: #7a1212;
+  background: #fdecec;
+  border-color: #b32626;
+}
+
+.danger-button:focus-visible {
+  outline-color: #b32626;
+}
+
+/* Deleting: one question, two big buttons. */
+#confirm-text {
+  font-size: 1.2rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* Export and import. */
+.backup {
+  margin-bottom: 1.5rem;
+}
+
+.backup button {
+  width: 100%;
+  margin-top: 0.75rem;
+}
+
+.backup-message {
+  margin: 0.75rem 0 0;
+  font-weight: 600;
+}
+
+.backup-message:empty {
+  display: none;
+}
+
+.backup-message.is-error {
+  color: #9b1c1c;
+}
+
+.reminder {
+  margin: 0 0 1.5rem;
+  padding: 0.75rem 1rem 0;
+  background: #fff6d6;
+  border: 2px solid #c9a227;
+  border-radius: 0.5rem;
+  font-weight: 600;
 }
