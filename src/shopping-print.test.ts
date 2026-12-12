@@ -62,12 +62,12 @@ it('print-shopping-list: phone and desktop print the current monochrome list wit
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
-      // Delegate to the native method: headless Chromium returns without a physical printer.
+      // Verify the real button calls window.print without opening a native print job.
+      // Chromium can leave that job active and reject the separate page.pdf below.
+      // Print-media assertions and PDF generation exercise the actual print layout.
       await page.evaluate(() => {
-        const nativePrint = window.print.bind(window);
         window.print = () => {
           document.body.dataset.printCalls = String(Number(document.body.dataset.printCalls ?? 0) + 1);
-          nativePrint();
         };
       });
       await print.click();
