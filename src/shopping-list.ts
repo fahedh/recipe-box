@@ -15,6 +15,11 @@ export function itemKey(text: string): string {
   return cleanItem(text).toLowerCase();
 }
 
+/** The words for how many entries are on the list, ticked ones included. */
+export function shoppingCountText(count: number): string {
+  return `${count} ${count === 1 ? 'item' : 'items'}`;
+}
+
 /** Keep the first wording and tick state. Whole lines match; quantities are not added. */
 export function mergeItems(items: readonly ShoppingItem[], lines: readonly string[]): ShoppingItem[] {
   const result = items.map((item) => ({ ...item }));
