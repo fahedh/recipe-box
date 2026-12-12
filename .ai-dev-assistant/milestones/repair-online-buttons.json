@@ -1,0 +1,13 @@
+{
+  "milestone": "repair-online-buttons",
+  "checks": {
+    "repair-online-shopping": {
+      "test": "production-phone: static /recipe-box/ pages load assets and recipe, backup and shopping controls work on a phone",
+      "file": "src/production-site.test.ts"
+    },
+    "repair-online-keeps-data": {
+      "test": "repair-online-keeps-data: existing recipes and checked and unchecked shopping items survive built phone page visits and reloads",
+      "file": "src/production-site.test.ts"
+    }
+  }
+}
