@@ -287,7 +287,7 @@ it('production-upload-package: the reviewed publishing manifest supplies every g
   for (const [path, bytes] of generated) {
     expect(path).not.toMatch(/\.(ts|tsx)$/);
     const response = await fetch(new URL(path, site.address));
-    expect(response.status(), path).toBe(200);
+    expect(response.status, path).toBe(200);
     expect(response.headers.get('content-type'), path).toBe(
       contentTypes[extname(path)] ?? 'application/octet-stream',
     );
