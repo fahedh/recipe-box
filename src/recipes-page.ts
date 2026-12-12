@@ -17,9 +17,16 @@ import {
   recipeLink,
   shouldShowReminder,
   updateRecipe,
+  type KeyValueStore,
   type Recipe,
 } from './recipes';
 import { NO_MATCH_MESSAGE, searchRecipes } from './search';
+
+// Access localStorage inside the storage helpers' try/catch, including a blocked getter.
+const store: KeyValueStore = {
+  getItem: (key) => window.localStorage.getItem(key),
+  setItem: (key, value) => window.localStorage.setItem(key, value),
+};
 
 function must<T extends HTMLElement>(id: string): T {
   const el = document.getElementById(id);
@@ -71,11 +78,11 @@ function showBackupMessage(text: string, isError: boolean): void {
 }
 
 function renderList(): void {
-  const recipes = loadRecipes(window.localStorage);
+  const recipes = loadRecipes(store);
   const mode = listMode(recipes);
   emptyState.hidden = mode !== 'empty';
   listState.hidden = mode !== 'list';
-  reminder.hidden = !shouldShowReminder(window.localStorage, recipes);
+  reminder.hidden = !shouldShowReminder(store, recipes);
   const shown = searchRecipes(recipes, searchInput.value);
   noMatch.textContent = NO_MATCH_MESSAGE;
   noMatch.hidden = mode !== 'list' || shown.length > 0;
@@ -118,7 +125,7 @@ function renderRecipe(recipe: Recipe): void {
 
 /** Show the saved recipe with this id, or a plain message with a way back. */
 function showRecipe(id: string): void {
-  const recipe = findRecipe(loadRecipes(window.localStorage), id);
+  const recipe = findRecipe(loadRecipes(store), id);
   if (!recipe) {
     showOnly(missingView);
   } else {
@@ -160,7 +167,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-action=
 
 must<HTMLButtonElement>('edit-recipe').addEventListener('click', () => {
   const id = recipeIdFromSearch(window.location.search);
-  const recipe = id === null ? undefined : findRecipe(loadRecipes(window.localStorage), id);
+  const recipe = id === null ? undefined : findRecipe(loadRecipes(store), id);
   if (recipe) showForm(recipe);
 });
 
@@ -169,7 +176,7 @@ must<HTMLButtonElement>('cancel-add').addEventListener('click', leaveForm);
 /** The recipe the page address points to, if it is saved. */
 function currentRecipe(): Recipe | undefined {
   const id = recipeIdFromSearch(window.location.search);
-  return id === null ? undefined : findRecipe(loadRecipes(window.localStorage), id);
+  return id === null ? undefined : findRecipe(loadRecipes(store), id);
 }
 
 // Deleting always asks first. Only the big Delete on the question really deletes.
@@ -196,7 +203,7 @@ must<HTMLButtonElement>('confirm-delete').addEventListener('click', () => {
     showOnly(missingView);
     return;
   }
-  const result = deleteRecipe(window.localStorage, recipe.id);
+  const result = deleteRecipe(store, recipe.id);
   if (!result.ok && result.error === 'storage-failed') {
     confirmText.textContent =
       'The recipe could not be deleted. The phone may be blocking storage. It is still saved.';
@@ -210,7 +217,7 @@ must<HTMLButtonElement>('confirm-delete').addEventListener('click', () => {
 
 // Export: one file with every recipe, then the reminder goes away.
 must<HTMLButtonElement>('export-recipes').addEventListener('click', () => {
-  const result = prepareExport(window.localStorage);
+  const result = prepareExport(store);
   if (!result.ok) {
     showBackupMessage('You have no recipes to export yet.', true);
     return;
@@ -226,7 +233,7 @@ must<HTMLButtonElement>('export-recipes').addEventListener('click', () => {
   window.setTimeout(() => {
     URL.revokeObjectURL(url);
   }, 1000);
-  finishExport(window.localStorage);
+  finishExport(store);
   showBackupMessage(
     `Saved ${result.count} ${result.count === 1 ? 'recipe' : 'recipes'} to ${EXPORT_FILE_NAME}.`,
     false,
@@ -245,7 +252,7 @@ importInput.addEventListener('change', () => {
   file
     .text()
     .then((text) => {
-      const result = importRecipes(window.localStorage, text);
+      const result = importRecipes(store, text);
       if (result.ok) {
         showBackupMessage(importSummary(result), false);
       } else {
@@ -271,8 +278,8 @@ form.addEventListener('submit', (event) => {
   };
   const result =
     editingId === null
-      ? addRecipe(window.localStorage, input)
-      : updateRecipe(window.localStorage, editingId, input);
+      ? addRecipe(store, input)
+      : updateRecipe(store, editingId, input);
   if (!result.ok) {
     if (result.error === 'name-empty') {
       formError.textContent = 'Please type a name for the recipe.';
