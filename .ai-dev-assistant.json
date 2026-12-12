@@ -1,6 +1,6 @@
 {
   "install": ["npm", "ci"],
-  "checks": [["npm", "run", "check"]],
+  "checks": [["npm", "run", "check"], ["npm", "run", "e2e:home-count"]],
   "startCommand": ["npm", "run", "dev"],
   "devServerUrl": "http://localhost:5173/",
   "devServer": {

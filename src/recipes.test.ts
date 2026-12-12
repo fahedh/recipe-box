@@ -7,6 +7,7 @@ import {
   listMode,
   loadRecipes,
   parseLines,
+  recipeCountText,
   recipeIdFromSearch,
   recipeLink,
   updateRecipe,
@@ -24,6 +25,24 @@ function fakeStore(initial: Record<string, string> = {}): KeyValueStore & { data
     },
   };
 }
+
+describe('home page recipe count', () => {
+  it('home-count-words: says No recipes yet for zero, 1 recipe saved for one and N recipes saved for more', () => {
+    expect(recipeCountText(0)).toBe('No recipes yet');
+    expect(recipeCountText(1)).toBe('1 recipe saved');
+    expect(recipeCountText(2)).toBe('2 recipes saved');
+    expect(recipeCountText(12)).toBe('12 recipes saved');
+  });
+
+  it('home-count-reads-storage: counts the recipes read from storage', () => {
+    const store = fakeStore();
+    expect(recipeCountText(loadRecipes(store).length)).toBe('No recipes yet');
+    addRecipe(store, { name: 'One', ingredients: [], steps: [] });
+    expect(recipeCountText(loadRecipes(store).length)).toBe('1 recipe saved');
+    addRecipe(store, { name: 'Two', ingredients: [], steps: [] });
+    expect(recipeCountText(loadRecipes(store).length)).toBe('2 recipes saved');
+  });
+});
 
 describe('recipe storage', () => {
   it('add-recipe-kept: a saved recipe is still there when the page is loaded again', () => {
