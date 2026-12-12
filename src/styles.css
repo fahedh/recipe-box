@@ -303,3 +303,77 @@ a.recipe-row:focus-visible {
   border-radius: 0.5rem;
   font-weight: 600;
 }
+
+/* Shopping: generous checkboxes and rows that still fit a narrow phone. */
+.shopping-section {
+  margin: 1.5rem 0;
+}
+
+#recipe-picker {
+  min-width: 0;
+  margin: 0;
+  padding: 0.5rem;
+  border: 2px solid var(--line);
+  border-radius: 0.5rem;
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: var(--touch);
+  margin: 0;
+  padding: 0.5rem 0;
+  cursor: pointer;
+}
+
+.check-row + .check-row {
+  margin-top: 0.5rem;
+}
+
+.check-row input {
+  flex: 0 0 var(--touch);
+  width: var(--touch);
+  height: var(--touch);
+  margin: 0;
+  accent-color: var(--button-border);
+}
+
+.check-row input:focus-visible {
+  outline: 3px solid var(--button-border);
+  outline-offset: 2px;
+}
+
+.check-row span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.shopping-items {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1rem;
+  display: grid;
+  gap: 1rem;
+}
+
+.shopping-row {
+  padding: 0.75rem;
+  background: #ffffff;
+  border: 2px solid var(--line);
+  border-radius: 0.5rem;
+}
+
+.shopping-row button {
+  width: 100%;
+  margin-top: 0.75rem;
+}
+
+.item-checked {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+#undo-remove {
+  width: 100%;
+}

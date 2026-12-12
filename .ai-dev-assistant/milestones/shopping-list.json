@@ -1,0 +1,21 @@
+{
+  "milestone": "shopping-list",
+  "checks": {
+    "pick-recipes-adds-ingredients": {
+      "test": "pick-recipes-adds-ingredients: chosen recipes add their ingredients and keep existing items",
+      "file": "src/shopping-list.test.ts"
+    },
+    "add-own-items": {
+      "test": "add-own-items: milk and soap join the same saved list without blank or duplicate items",
+      "file": "src/shopping-list.test.ts"
+    },
+    "tick-remove-kept": {
+      "test": "tick-remove-kept: ticks and removals survive loading the list again without changing recipes",
+      "file": "src/shopping-list.test.ts"
+    },
+    "one-combined-list": {
+      "test": "one-combined-list: several recipes and own items merge ignoring case and extra spaces",
+      "file": "src/shopping-list.test.ts"
+    }
+  }
+}
