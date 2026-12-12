@@ -1,0 +1,9 @@
+{
+  "milestone": "go-online",
+  "checks": {},
+  "omitted": {
+    "site-online": "Publish-only check in docs/ai-brief.md. The approved npm run check performs local typechecking, linting, Vitest tests and a build; it cannot prove that the free GitHub Pages address is deployed and opens on a phone. The existing Playwright configuration also targets localhost, not the published site. No test is mapped; the PC's Publish must provide live-site proof after acceptance.",
+    "change-reaches-live": "Publish-only check in docs/ai-brief.md. No available project test compares a published revision with the merged main revision or observes an update reaching the live GitHub Pages page. A local build cannot prove delivery to the live site. No test is mapped; the PC's Publish must provide this proof after acceptance, without an agent publishing by hand.",
+    "pages-open-directly": "Publish-only check in docs/ai-brief.md. recipes/index.html and shopping-list/index.html are separate Vite build inputs with base './', but source configuration and the local test 'lists the home, recipes and shopping list pages' in src/pages.test.ts do not prove that both public GitHub Pages addresses open directly. Existing Playwright checks use localhost and do not run through npm run check. No test is mapped; the PC's Publish must verify both live page addresses after acceptance."
+  }
+}
