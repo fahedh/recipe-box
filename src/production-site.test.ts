@@ -1,13 +1,12 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { createServer, type Server } from 'node:http';
-import { extname, resolve, sep } from 'node:path';
+import { extname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, expect as browserExpect, type Browser, type Page } from '@playwright/test';
 import { build } from 'vite';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 
 const projectRoot = fileURLToPath(new URL('../', import.meta.url));
-const outputRoot = resolve(projectRoot, 'dist');
 const prefix = '/recipe-box/';
 const contentTypes: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -15,32 +14,42 @@ const contentTypes: Record<string, string> = {
   '.css': 'text/css; charset=utf-8',
 };
 
-// Serve bytes from the build only: no Vite server, TypeScript transforms, root
+type Upload = Map<string, Buffer>;
+let upload: Upload;
+const generated: Upload = new Map();
+const dependencies = new Set<string>();
+
+async function readUpload(root: string, directory = ''): Promise<Upload> {
+  const files: Upload = new Map();
+  for (const entry of await readdir(resolve(root, directory), { withFileTypes: true })) {
+    const path = `${directory}${entry.name}`;
+    if (entry.isDirectory()) {
+      for (const [name, bytes] of await readUpload(root, `${path}/`)) files.set(name, bytes);
+    } else if (entry.isFile()) {
+      files.set(`${prefix}${path}`, await readFile(resolve(root, path)));
+    } else {
+      throw new Error(`Unexpected non-file in publishing root: ${path}`);
+    }
+  }
+  return files;
+}
+
+// Serve only the manifest-selected package: no Vite server, transforms, root
 // fallback, or SPA fallback that could hide an incorrect GitHub Pages URL.
-async function staticSite(missingPath?: string): Promise<{ server: Server; address: string }> {
+async function staticSite(files: Upload): Promise<{ server: Server; address: string }> {
   const server = createServer((request, response) => {
     void (async () => {
       const pathname = decodeURIComponent(new URL(request.url ?? '/', 'http://localhost').pathname);
-      if (!pathname.startsWith(prefix) || pathname === missingPath) {
+      const path = pathname.endsWith('/') ? `${pathname}index.html` : pathname;
+      const bytes = files.get(path);
+      if (!bytes) {
         response.writeHead(404).end('Not found');
         return;
       }
-      const relativePath = pathname.slice(prefix.length);
-      const path = resolve(outputRoot, relativePath.endsWith('/') || !relativePath
-        ? `${relativePath}index.html` : relativePath);
-      if (!path.startsWith(`${outputRoot}${sep}`)) {
-        response.writeHead(404).end('Not found');
-        return;
-      }
-      try {
-        const bytes = await readFile(path);
-        response.writeHead(200, {
-          'Content-Type': contentTypes[extname(path)] ?? 'application/octet-stream',
-          'Cache-Control': 'no-store',
-        }).end(bytes);
-      } catch {
-        response.writeHead(404).end('Not found');
-      }
+      response.writeHead(200, {
+        'Content-Type': contentTypes[extname(path)] ?? 'application/octet-stream',
+        'Cache-Control': 'no-store',
+      }).end(bytes);
     })().catch(() => response.writeHead(400).end('Bad request'));
   });
   await new Promise<void>((accept, reject) => {
@@ -61,10 +70,35 @@ let browser: Browser;
 let site: Awaited<ReturnType<typeof staticSite>>;
 
 beforeAll(async () => {
+  // Use the build/root contract reviewed on main in task #18. A reversion to
+  // the old source-file list must fail, even if dist happens to be complete.
+  const manifest = JSON.parse(await readFile(resolve(projectRoot, 'publish-upload.json'), 'utf8'));
+  expect(manifest).toEqual({
+    version: 1,
+    target: { account: 'fahedh', project: 'recipe-box', service: 'gh-pages', environment: 'github-pages' },
+    build: 'build',
+    root: 'dist',
+  });
+  const pkg = JSON.parse(await readFile(resolve(projectRoot, 'package.json'), 'utf8'));
+  expect(pkg.scripts[manifest.build]).toBe('vite build');
   // npm run check runs tests BEFORE its final build. Build here as well so a
   // clean checkout and changes to any page/module are always tested, not stale dist.
-  await build({ configFile: resolve(projectRoot, 'vite.config.ts') });
-  site = await staticSite();
+  const result = await build({ configFile: resolve(projectRoot, 'vite.config.ts') });
+  for (const bundle of Array.isArray(result) ? result : [result]) {
+    if (!('output' in bundle)) throw new Error('Expected a completed production build');
+    for (const artifact of bundle.output) {
+      const source = artifact.type === 'chunk' ? artifact.code : artifact.source;
+      generated.set(`${prefix}${artifact.fileName}`,
+        typeof source === 'string' ? Buffer.from(source, 'utf8') : Buffer.from(source));
+      if (artifact.type === 'chunk') {
+        for (const dependency of [...artifact.imports, ...artifact.dynamicImports]) {
+          dependencies.add(`${prefix}${dependency}`);
+        }
+      }
+    }
+  }
+  upload = await readUpload(resolve(projectRoot, manifest.root));
+  site = await staticSite(upload);
   browser = await chromium.launch({ channel: process.platform === 'win32' ? 'msedge' : 'chrome' });
 }, 60_000);
 
@@ -243,6 +277,24 @@ it('production-desktop: static /recipe-box/ pages load assets and recipe, backup
   await exerciseProduction({ width: 1280, height: 900 });
 }, 60_000);
 
+it('production-upload-package: the reviewed publishing manifest supplies every generated page, module dependency and asset at the public root', async () => {
+  expect([...upload.keys()].sort()).toEqual([...generated.keys()].sort());
+  expect(upload.has(`${prefix}index.html`)).toBe(true);
+  expect(upload.has(`${prefix}recipes/index.html`)).toBe(true);
+  expect(upload.has(`${prefix}shopping-list/index.html`)).toBe(true);
+  expect(dependencies.size).toBeGreaterThan(0);
+  for (const dependency of dependencies) expect(upload.has(dependency)).toBe(true);
+  for (const [path, bytes] of generated) {
+    expect(path).not.toMatch(/\.(ts|tsx)$/);
+    const response = await fetch(new URL(path, site.address));
+    expect(response.status(), path).toBe(200);
+    expect(response.headers.get('content-type'), path).toBe(
+      contentTypes[extname(path)] ?? 'application/octet-stream',
+    );
+    expect(Buffer.from(await response.arrayBuffer()).equals(bytes), path).toBe(true);
+  }
+});
+
 it('production-missing-script: the static asset audit rejects a page with an omitted home module', async () => {
   const context = await browser.newContext();
   let broken: Awaited<ReturnType<typeof staticSite>> | undefined;
@@ -251,7 +303,9 @@ it('production-missing-script: the static asset audit rejects a page with an omi
     await openDirectly(page, site.address);
     const script = await page.locator('script[type="module"][src]').first().getAttribute('src');
     if (!script) throw new Error('Expected a production module');
-    broken = await staticSite(new URL(script, site.address).pathname);
+    const incomplete = new Map(upload);
+    expect(incomplete.delete(new URL(script, site.address).pathname)).toBe(true);
+    broken = await staticSite(incomplete);
     await page.goto(broken.address);
     await expect(auditAssets(page)).rejects.toThrow(/Production asset .* returned 404/);
     await browserExpect(page.locator('#recipe-count')).toHaveText('');

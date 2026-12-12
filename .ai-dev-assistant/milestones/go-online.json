@@ -12,11 +12,15 @@
     "production-missing-script": {
       "test": "production-missing-script: the static asset audit rejects a page with an omitted home module",
       "file": "src/production-site.test.ts"
+    },
+    "production-upload-package": {
+      "test": "production-upload-package: the reviewed publishing manifest supplies every generated page, module dependency and asset at the public root",
+      "file": "src/production-site.test.ts"
     }
   },
   "omitted": {
-    "site-online": "Publish-only check in docs/ai-brief.md. production-phone and production-desktop in src/production-site.test.ts prepare local production-build proof through npm test using static files at /recipe-box/; they do not prove the free GitHub Pages address is deployed. The publishing manifest contract is not available in this task folder, and these tests do not yet validate the PC's upload selection. The PC's Publish must supply live-site proof; no live result or acceptance is recorded here.",
+    "site-online": "Publish-only check in docs/ai-brief.md. Local proof ready in src/production-site.test.ts through npm test: production-upload-package reads the reviewed publish-upload.json build/root contract, checks the build script and verifies every generated page, module dependency and asset in the selected upload root at /recipe-box/. production-phone and production-desktop serve that selected package and exercise real controls. These tests cannot prove GitHub Pages is deployed; the PC's Publish must supply live phone proof. No live result or acceptance is recorded here.",
     "change-reaches-live": "Publish-only check in docs/ai-brief.md. production-missing-script in src/production-site.test.ts checks that omitting a generated home module is detected locally. It does not observe a merged change reaching GitHub Pages. The PC's Publish must provide delivery proof; no live result or acceptance is recorded here.",
-    "pages-open-directly": "Publish-only check in docs/ai-brief.md. production-phone and production-desktop in src/production-site.test.ts open recipes/ and shopping-list/ directly under a static /recipe-box/ prefix, audit scripts and styles, and exercise their controls through npm test. This is local preparation only. The PC's publishing configuration still needs the supported production-output contract, and Publish must verify both public addresses; no live result or acceptance is recorded here."
+    "pages-open-directly": "Publish-only check in docs/ai-brief.md. Local proof ready through npm test in src/production-site.test.ts: production-phone and production-desktop open recipes/ and shopping-list/ directly from the manifest-selected package under /recipe-box/, audit scripts/styles and exercise controls; production-upload-package verifies all three HTML pages and every generated asset at their intended public paths. Publish must still verify both live public addresses. No live result or acceptance is recorded here."
   }
 }
