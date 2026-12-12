@@ -1,9 +1,26 @@
 {
   "milestone": "go-online",
-  "checks": {},
+  "checks": {
+    "production-phone": {
+      "test": "production-phone: static /recipe-box/ pages load assets and recipe, backup and shopping controls work on a phone",
+      "file": "src/production-site.test.ts"
+    },
+    "production-desktop": {
+      "test": "production-desktop: static /recipe-box/ pages load assets and recipe, backup and shopping controls work on desktop",
+      "file": "src/production-site.test.ts"
+    },
+    "production-missing-script": {
+      "test": "production-missing-script: the static asset audit rejects a page with an omitted home module",
+      "file": "src/production-site.test.ts"
+    },
+    "production-upload-package": {
+      "test": "production-upload-package: the reviewed publishing manifest supplies every generated page, module dependency and asset at the public root",
+      "file": "src/production-site.test.ts"
+    }
+  },
   "omitted": {
-    "site-online": "Publish-only check in docs/ai-brief.md. The approved npm run check performs local typechecking, linting, Vitest tests and a build; it cannot prove that the free GitHub Pages address is deployed and opens on a phone. The existing Playwright configuration also targets localhost, not the published site. No test is mapped; the PC's Publish must provide live-site proof after acceptance.",
-    "change-reaches-live": "Publish-only check in docs/ai-brief.md. No available project test compares a published revision with the merged main revision or observes an update reaching the live GitHub Pages page. A local build cannot prove delivery to the live site. No test is mapped; the PC's Publish must provide this proof after acceptance, without an agent publishing by hand.",
-    "pages-open-directly": "Publish-only check in docs/ai-brief.md. recipes/index.html and shopping-list/index.html are separate Vite build inputs with base './', but source configuration and the local test 'lists the home, recipes and shopping list pages' in src/pages.test.ts do not prove that both public GitHub Pages addresses open directly. Existing Playwright checks use localhost and do not run through npm run check. No test is mapped; the PC's Publish must verify both live page addresses after acceptance."
+    "site-online": "Publish-only check in docs/ai-brief.md. Local proof ready in src/production-site.test.ts through npm test: production-upload-package reads the reviewed publish-upload.json build/root contract, checks the build script and verifies every generated page, module dependency and asset in the selected upload root at /recipe-box/. production-phone and production-desktop serve that selected package and exercise real controls. These tests cannot prove GitHub Pages is deployed; the PC's Publish must supply live phone proof. No live result or acceptance is recorded here.",
+    "change-reaches-live": "Publish-only check in docs/ai-brief.md. production-missing-script in src/production-site.test.ts checks that omitting a generated home module is detected locally by both the browser load monitor and the asset audit. It does not observe a merged change reaching GitHub Pages. The PC's Publish must provide delivery proof; no live result or acceptance is recorded here.",
+    "pages-open-directly": "Publish-only check in docs/ai-brief.md. Local proof ready through npm test in src/production-site.test.ts: production-phone and production-desktop open recipes/ and shopping-list/ directly from the manifest-selected package under /recipe-box/, audit scripts/styles and exercise controls; production-upload-package verifies all three HTML pages and every generated asset at their intended public paths. Publish must still verify both live public addresses. No live result or acceptance is recorded here."
   }
 }
