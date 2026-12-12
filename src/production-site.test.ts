@@ -1,0 +1,262 @@
+import { readFile } from 'node:fs/promises';
+import { createServer, type Server } from 'node:http';
+import { extname, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium, expect as browserExpect, type Browser, type Page } from '@playwright/test';
+import { build } from 'vite';
+import { afterAll, beforeAll, expect, it } from 'vitest';
+
+const projectRoot = fileURLToPath(new URL('../', import.meta.url));
+const outputRoot = resolve(projectRoot, 'dist');
+const prefix = '/recipe-box/';
+const contentTypes: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+};
+
+// Serve bytes from the build only: no Vite server, TypeScript transforms, root
+// fallback, or SPA fallback that could hide an incorrect GitHub Pages URL.
+async function staticSite(missingPath?: string): Promise<{ server: Server; address: string }> {
+  const server = createServer((request, response) => {
+    void (async () => {
+      const pathname = decodeURIComponent(new URL(request.url ?? '/', 'http://localhost').pathname);
+      if (!pathname.startsWith(prefix) || pathname === missingPath) {
+        response.writeHead(404).end('Not found');
+        return;
+      }
+      const relativePath = pathname.slice(prefix.length);
+      const path = resolve(outputRoot, relativePath.endsWith('/') || !relativePath
+        ? `${relativePath}index.html` : relativePath);
+      if (!path.startsWith(`${outputRoot}${sep}`)) {
+        response.writeHead(404).end('Not found');
+        return;
+      }
+      try {
+        const bytes = await readFile(path);
+        response.writeHead(200, {
+          'Content-Type': contentTypes[extname(path)] ?? 'application/octet-stream',
+          'Cache-Control': 'no-store',
+        }).end(bytes);
+      } catch {
+        response.writeHead(404).end('Not found');
+      }
+    })().catch(() => response.writeHead(400).end('Bad request'));
+  });
+  await new Promise<void>((accept, reject) => {
+    server.once('error', reject);
+    // Own an unused port, never the PC's preview or another task's server.
+    server.listen(0, '127.0.0.1', accept);
+  });
+  const address = server.address();
+  if (!address || typeof address === 'string') throw new Error('Expected a TCP server');
+  return { server, address: `http://127.0.0.1:${address.port}${prefix}` };
+}
+
+async function closeServer(server: Server): Promise<void> {
+  await new Promise<void>((accept, reject) => server.close((error) => error ? reject(error) : accept()));
+}
+
+let browser: Browser;
+let site: Awaited<ReturnType<typeof staticSite>>;
+
+beforeAll(async () => {
+  // npm run check runs tests BEFORE its final build. Build here as well so a
+  // clean checkout and changes to any page/module are always tested, not stale dist.
+  await build({ configFile: resolve(projectRoot, 'vite.config.ts') });
+  site = await staticSite();
+  browser = await chromium.launch({ channel: process.platform === 'win32' ? 'msedge' : 'chrome' });
+}, 60_000);
+
+afterAll(async () => {
+  try {
+    await browser?.close();
+  } finally {
+    if (site) await closeServer(site.server);
+  }
+});
+
+async function auditAssets(page: Page): Promise<void> {
+  const assets = await page.locator('script[src], link[rel="stylesheet"], link[rel="modulepreload"]')
+    .evaluateAll((elements) => elements.map((element) => {
+      const script = element.tagName === 'SCRIPT';
+      return {
+        url: new URL(element.getAttribute(script ? 'src' : 'href') ?? '', document.baseURI).href,
+        javascript: script || element.getAttribute('rel') === 'modulepreload',
+      };
+    }));
+  expect(assets.some((asset) => asset.javascript)).toBe(true);
+  expect(assets.some((asset) => !asset.javascript)).toBe(true);
+  for (const asset of assets) {
+    const url = new URL(asset.url);
+    expect(url.origin).toBe(new URL(page.url()).origin);
+    expect(url.pathname).toMatch(/^\/recipe-box\/assets\//);
+    expect(url.pathname).not.toMatch(/\.tsx?$/);
+    const response = await page.request.get(asset.url);
+    if (response.status() !== 200) {
+      throw new Error(`Production asset ${asset.url} returned ${response.status()}`);
+    }
+    expect(response.headers()['content-type']).toMatch(asset.javascript
+      ? /^(text|application)\/javascript\b/ : /^text\/css\b/);
+    expect((await response.body()).length).toBeGreaterThan(0);
+  }
+}
+
+async function openDirectly(page: Page, address: string): Promise<void> {
+  const response = await page.goto(address);
+  expect(response?.status()).toBe(200);
+  expect(response?.headers()['content-type']).toMatch(/^text\/html\b/);
+  await auditAssets(page);
+  const layout = await page.evaluate(() => ({
+    overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    font: Number.parseFloat(getComputedStyle(document.body).fontSize),
+  }));
+  expect(layout.overflow).toBeLessThanOrEqual(0);
+  expect(layout.font).toBeGreaterThanOrEqual(20);
+}
+
+function watchLoads(page: Page, failures: string[]): void {
+  page.on('pageerror', (error) => failures.push(error.message));
+  page.on('requestfailed', (request) => failures.push(`${request.url()}: ${request.failure()?.errorText}`));
+  page.on('response', (response) => {
+    const request = response.request();
+    if (!['script', 'stylesheet', 'document'].includes(request.resourceType())) return;
+    if (response.status() !== 200) failures.push(`${response.url()}: ${response.status()}`);
+    const type = response.headers()['content-type'] ?? '';
+    if (request.resourceType() === 'script' && !/^(text|application)\/javascript\b/.test(type)) {
+      failures.push(`${response.url()}: unsuitable script type ${type}`);
+    }
+    if (request.resourceType() === 'stylesheet' && !/^text\/css\b/.test(type)) {
+      failures.push(`${response.url()}: unsuitable stylesheet type ${type}`);
+    }
+  });
+}
+
+async function exerciseProduction(viewport: { width: number; height: number }): Promise<void> {
+  const options = { viewport, isMobile: viewport.width < 600, hasTouch: viewport.width < 600 };
+  const context = await browser.newContext(options);
+  const failures: string[] = [];
+  const page = await context.newPage();
+  watchLoads(page, failures);
+  try {
+    await openDirectly(page, site.address);
+    await browserExpect(page.locator('#recipe-count')).toHaveText('No recipes yet');
+    await page.getByRole('link', { name: 'Recipes', exact: true }).click();
+    expect(new URL(page.url()).pathname).toBe('/recipe-box/recipes/');
+    await auditAssets(page);
+    await page.getByRole('button', { name: 'Add your first recipe', exact: true }).click();
+    await page.getByLabel('Name', { exact: true }).fill('Family soup');
+    await page.getByLabel('Ingredients', { exact: true }).fill('2 carrots\n1 onion');
+    await page.getByLabel('Steps', { exact: true }).fill('Chop the vegetables.\nSimmer until soft.');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await browserExpect(page.locator('.recipe-row')).toHaveText(['Family soup']);
+    await page.reload();
+    await browserExpect(page.locator('.recipe-row')).toHaveText(['Family soup']);
+    await page.getByRole('link', { name: 'Family soup', exact: true }).click();
+    const recipeAddress = page.url();
+    await openDirectly(page, recipeAddress);
+    await browserExpect(page.locator('#view-ingredients li')).toHaveText(['2 carrots', '1 onion']);
+    await browserExpect(page.locator('#view-steps li')).toHaveText(['Chop the vegetables.', 'Simmer until soft.']);
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
+    await page.getByLabel('Name', { exact: true }).fill('Carrot soup');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await page.reload();
+    await browserExpect(page.locator('#view-name')).toHaveText('Carrot soup');
+    await openDirectly(page, `${site.address}recipes/`);
+
+    // A second recipe makes the filtering check meaningful.
+    await page.getByRole('button', { name: 'Add a recipe', exact: true }).click();
+    await page.getByLabel('Name', { exact: true }).fill('Rice');
+    await page.getByLabel('Ingredients', { exact: true }).fill('1 cup rice');
+    await page.getByLabel('Steps', { exact: true }).fill('Simmer.');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await page.getByLabel('Find a recipe by an ingredient', { exact: true }).fill('  CaRrOtS  ');
+    await browserExpect(page.locator('.recipe-row')).toHaveText(['Carrot soup']);
+    await page.getByLabel('Find a recipe by an ingredient', { exact: true }).fill('bananas');
+    await browserExpect(page.locator('#no-match')).toBeVisible();
+    await browserExpect(page.locator('.recipe-row')).toHaveCount(0);
+    await page.getByLabel('Find a recipe by an ingredient', { exact: true }).fill('');
+    await browserExpect(page.locator('.recipe-row')).toHaveText(['Carrot soup', 'Rice']);
+
+    const downloadEvent = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Export', exact: true }).click();
+    const download = await downloadEvent;
+    expect(download.suggestedFilename()).toBe('recipe-box-export.json');
+    const chunks: Buffer[] = [];
+    for await (const chunk of await download.createReadStream()) chunks.push(Buffer.from(chunk));
+    const backup = Buffer.concat(chunks);
+    expect(JSON.parse(backup.toString('utf8'))).toMatchObject({
+      app: 'recipe-box', version: 1,
+      recipes: [{ name: 'Carrot soup' }, { name: 'Rice' }],
+    });
+    await browserExpect(page.locator('#export-reminder')).toBeHidden();
+
+    // Import into a genuinely fresh context; no existing browser data is cleared.
+    const restoredContext = await browser.newContext(options);
+    try {
+      const restored = await restoredContext.newPage();
+      watchLoads(restored, failures);
+      await openDirectly(restored, `${site.address}recipes/`);
+      await browserExpect(restored.getByRole('button', { name: 'Add your first recipe', exact: true })).toBeVisible();
+      const file = { name: 'recipe-box-export.json', mimeType: 'application/json', buffer: backup };
+      const chooser = restored.waitForEvent('filechooser');
+      await restored.getByRole('button', { name: 'Import', exact: true }).click();
+      await (await chooser).setFiles(file);
+      await browserExpect(restored.locator('#backup-message')).toHaveText('Done: 2 recipes added.');
+      await browserExpect(restored.locator('.recipe-row')).toHaveText(['Carrot soup', 'Rice']);
+      const again = restored.waitForEvent('filechooser');
+      await restored.getByRole('button', { name: 'Import', exact: true }).click();
+      await (await again).setFiles(file);
+      await browserExpect(restored.locator('#backup-message')).toHaveText('Nothing new to add. All of those recipes are already here.');
+      await restored.reload();
+      await browserExpect(restored.locator('.recipe-row')).toHaveText(['Carrot soup', 'Rice']);
+    } finally {
+      await restoredContext.close();
+    }
+
+    await openDirectly(page, `${site.address}shopping-list/`);
+    const picker = page.getByRole('group', { name: 'Recipes for this week', exact: true });
+    await picker.getByRole('checkbox', { name: 'Carrot soup', exact: true }).check();
+    await page.getByRole('button', { name: 'Add ingredients', exact: true }).click();
+    const shopping = page.getByRole('region', { name: 'Your list', exact: true });
+    await browserExpect(shopping.locator('li label')).toHaveText(['2 carrots', '1 onion']);
+    await page.getByLabel('Item', { exact: true }).fill('Dish soap');
+    await page.getByRole('button', { name: 'Add item', exact: true }).click();
+    await shopping.getByRole('checkbox', { name: 'Dish soap', exact: true }).check();
+    await page.reload();
+    await browserExpect(shopping.locator('li label')).toHaveText(['2 carrots', '1 onion', 'Dish soap']);
+    await browserExpect(shopping.getByRole('checkbox', { name: 'Dish soap', exact: true })).toBeChecked();
+    await page.getByRole('link', { name: 'Home', exact: true }).click();
+    expect(new URL(page.url()).pathname).toBe(prefix);
+    await browserExpect(page.locator('#recipe-count')).toHaveText('2 recipes saved');
+    expect(failures).toEqual([]);
+  } finally {
+    await context.close();
+  }
+}
+
+it('production-phone: static /recipe-box/ pages load assets and recipe, backup and shopping controls work on a phone', async () => {
+  await exerciseProduction({ width: 360, height: 740 });
+}, 60_000);
+
+it('production-desktop: static /recipe-box/ pages load assets and recipe, backup and shopping controls work on desktop', async () => {
+  await exerciseProduction({ width: 1280, height: 900 });
+}, 60_000);
+
+it('production-missing-script: the static asset audit rejects a page with an omitted home module', async () => {
+  const context = await browser.newContext();
+  let broken: Awaited<ReturnType<typeof staticSite>> | undefined;
+  try {
+    const page = await context.newPage();
+    await openDirectly(page, site.address);
+    const script = await page.locator('script[type="module"][src]').first().getAttribute('src');
+    if (!script) throw new Error('Expected a production module');
+    broken = await staticSite(new URL(script, site.address).pathname);
+    await page.goto(broken.address);
+    await expect(auditAssets(page)).rejects.toThrow(/Production asset .* returned 404/);
+    await browserExpect(page.locator('#recipe-count')).toHaveText('');
+  } finally {
+    await context.close();
+    if (broken) await closeServer(broken.server);
+  }
+}, 30_000);
