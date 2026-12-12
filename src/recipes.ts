@@ -214,6 +214,13 @@ export function deleteRecipe(store: KeyValueStore, id: string): DeleteResult {
   return { ok: true };
 }
 
+/** The plain words the home page shows for how many recipes are saved. */
+export function recipeCountText(count: number): string {
+  if (count <= 0) return 'No recipes yet';
+  if (count === 1) return '1 recipe saved';
+  return `${count} recipes saved`;
+}
+
 /** What the recipes page shows: the empty state with its big button, or the list. */
 export function listMode(recipes: Recipe[]): 'empty' | 'list' {
   return recipes.length === 0 ? 'empty' : 'list';

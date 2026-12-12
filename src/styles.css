@@ -203,6 +203,17 @@ a.recipe-row:focus-visible {
   margin: 0 0 1rem;
 }
 
+/* Home page: how many recipes are saved, plain and readable. */
+.recipe-count {
+  font-size: 1.2rem;
+  font-weight: 600;
+  margin: 0 0 1.5rem;
+}
+
+.recipe-count:empty {
+  display: none;
+}
+
 /* Reading a recipe: large text, generous spacing, easy to read at arm's length. */
 .back-button {
   margin-bottom: 1rem;
