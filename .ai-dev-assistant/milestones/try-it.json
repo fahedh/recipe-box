@@ -1,0 +1,13 @@
+{
+  "milestone": "try-it",
+  "checks": {
+    "blocked-recipe-storage": {
+      "test": "blocked-recipe-storage: a throwing localStorage getter keeps Add, draft saving and backup controls usable",
+      "file": "src/recipes-storage.test.ts"
+    },
+    "recipe-storage-normal": {
+      "test": "recipe-storage-normal: saving, editing, deleting and export-import keep the saved format and backup behavior",
+      "file": "src/recipes-storage.test.ts"
+    }
+  }
+}
