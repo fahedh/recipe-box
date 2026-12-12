@@ -12,6 +12,7 @@
     "test": "vitest run --reporter=verbose",
     "e2e": "playwright test",
     "e2e:home-count": "playwright test --config playwright.home-count.config.ts",
+    "e2e:kitchen-routine": "playwright test --config playwright.kitchen-routine.config.ts",
     "check": "npm run typecheck && npm run lint && npm run test && npm run build"
   },
   "devDependencies": {
