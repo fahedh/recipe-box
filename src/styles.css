@@ -309,6 +309,19 @@ a.recipe-row:focus-visible {
   margin: 1.5rem 0;
 }
 
+.shopping-page .shopping-list-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.shopping-page .shopping-list-header h2 {
+  margin: 0;
+}
+
 #recipe-picker {
   min-width: 0;
   margin: 0;
@@ -376,4 +389,76 @@ a.recipe-row:focus-visible {
 
 #undo-remove {
   width: 100%;
+}
+
+/* Print only this page's current list; normal block flow allows more pages. */
+@media print {
+  .shopping-page {
+    background: #ffffff;
+    color: #000000;
+  }
+
+  .shopping-page main {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .shopping-page main > :not(h1):not(#shopping-list),
+  .shopping-page #shopping-list > :not(#shopping-items),
+  .shopping-page .shopping-row button,
+  .shopping-page .check-row input {
+    display: none !important;
+  }
+
+  .shopping-page h1 {
+    break-after: avoid;
+  }
+
+  .shopping-page #shopping-list {
+    margin: 0;
+  }
+
+  .shopping-page .shopping-items {
+    display: block;
+    margin: 0;
+  }
+
+  .shopping-page .shopping-row {
+    break-inside: avoid;
+    margin: 0 0 0.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: #ffffff;
+  }
+
+  .shopping-page .check-row {
+    display: block;
+    min-height: 0;
+    padding: 0;
+    cursor: auto;
+  }
+
+  .shopping-page .check-row span {
+    display: block;
+    position: relative;
+    padding-left: 2rem;
+    color: #000000;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  /* Text markers stay visible even when background printing is disabled. */
+  .shopping-page .check-row span::before {
+    content: '[ ]';
+    position: absolute;
+    left: 0;
+    font-family: monospace;
+    white-space: pre;
+  }
+
+  .shopping-page .check-row input:checked + span::before {
+    content: '[x]';
+  }
 }

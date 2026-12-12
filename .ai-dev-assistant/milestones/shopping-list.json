@@ -1,6 +1,10 @@
 {
   "milestone": "shopping-list",
   "checks": {
+    "print-shopping-list": {
+      "test": "print-shopping-list: phone and desktop print the current monochrome list without changing saved items or ticks",
+      "file": "src/shopping-print.test.ts"
+    },
     "pick-recipes-adds-ingredients": {
       "test": "pick-recipes-adds-ingredients: chosen recipes add their ingredients and keep existing items",
       "file": "src/shopping-list.test.ts"

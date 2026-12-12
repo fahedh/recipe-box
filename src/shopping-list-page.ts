@@ -33,6 +33,10 @@ const undo = must<HTMLButtonElement>('undo-remove');
 const ownInput = must<HTMLInputElement>('own-item');
 const picker = must<HTMLFieldSetElement>('recipe-picker');
 
+must<HTMLButtonElement>('print-shopping-list').addEventListener('click', () => {
+  window.print();
+});
+
 function save(next: ShoppingItem[]): boolean {
   error.textContent = '';
   if (!saveShoppingList(store, next)) {
