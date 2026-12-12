@@ -1,6 +1,15 @@
 {
   "milestone": "try-it",
-  "checks": {},
+  "checks": {
+    "blocked-recipe-storage": {
+      "test": "blocked-recipe-storage: a throwing localStorage getter keeps Add, draft saving and backup controls usable",
+      "file": "src/recipes-storage.test.ts"
+    },
+    "recipe-storage-normal": {
+      "test": "recipe-storage-normal: saving, editing, deleting and export-import keep the saved format and backup behavior",
+      "file": "src/recipes-storage.test.ts"
+    }
+  },
   "omitted": {
     "try-cook-from-recipe": "Owner-only check in docs/ai-brief.md. Available project checks can exercise recipe storage and inspect phone layout, but cannot establish that the owner saved a real family recipe on their own phone and read it while actually cooking. No owner observation was supplied. No automatic evidence is possible for this personal experience; the owner must judge it through the PC.",
     "try-find-and-list": "Owner-only check in docs/ai-brief.md. Available project checks use fixture recipes and ingredients to exercise search and shopping-list functions; they cannot establish that the owner searched for an ingredient they actually have and built their own week's shopping list on their phone. No owner observation was supplied. No automatic evidence is possible for this personal experience; the owner must judge it through the PC.",
