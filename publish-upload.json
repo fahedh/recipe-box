@@ -6,13 +6,6 @@
     "service": "gh-pages",
     "environment": "github-pages"
   },
-  "files": [
-    "index.html",
-    "recipes/index.html",
-    "shopping-list/index.html",
-    "src/pages.ts",
-    "src/recipes-page.ts",
-    "src/recipes.ts",
-    "src/styles.css"
-  ]
+  "build": "build",
+  "root": "dist"
 }
