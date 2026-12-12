@@ -9,7 +9,36 @@
   <body>
     <main>
       <h1>Shopping list</h1>
-      <p class="muted">Your shopping list for the week will be here.</p>
+      <p>Pick recipes for the week, or add your own items. Your list stays in this browser.</p>
+      <section class="shopping-section" aria-labelledby="pick-heading">
+        <h2 id="pick-heading">Pick recipes</h2>
+        <p class="muted">Add ingredients from your chosen recipes. Matching lines appear only once. Quantities stay as written.</p>
+        <p id="no-recipes">No recipes saved yet. You can add your own items below.</p>
+        <form id="recipe-picker-form">
+          <fieldset id="recipe-picker">
+            <legend>Recipes for this week</legend>
+          </fieldset>
+          <button id="add-ingredients" type="submit">Add ingredients</button>
+        </form>
+      </section>
+      <section class="shopping-section" aria-labelledby="own-heading">
+        <h2 id="own-heading">Add your own items</h2>
+        <form id="own-item-form">
+          <label for="own-item">Item</label>
+          <p class="hint muted" id="own-hint">One item at a time, such as milk or soap.</p>
+          <input id="own-item" type="text" aria-describedby="own-hint" />
+          <button type="submit">Add item</button>
+        </form>
+      </section>
+      <p id="shopping-error" class="error" role="alert"></p>
+      <p id="shopping-message" class="backup-message" role="status"></p>
+      <section class="shopping-section" aria-labelledby="list-heading">
+        <h2 id="list-heading">Your list</h2>
+        <p class="muted">Tick items off as you shop.</p>
+        <p id="shopping-empty">Your list is empty. Pick recipes or add an item above.</p>
+        <ul id="shopping-items" class="shopping-items"></ul>
+        <button id="undo-remove" type="button" hidden>Undo last removal</button>
+      </section>
       <nav aria-label="Main">
         <ul>
           <li><a class="button" href="../">Home</a></li>
@@ -17,5 +46,6 @@
         </ul>
       </nav>
     </main>
+    <script type="module" src="../src/shopping-list-page.ts"></script>
   </body>
 </html>
