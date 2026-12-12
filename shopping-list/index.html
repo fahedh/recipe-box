@@ -6,7 +6,7 @@
     <title>Shopping list - Recipe Box</title>
     <link rel="stylesheet" href="../src/styles.css" />
   </head>
-  <body>
+  <body class="shopping-page">
     <main>
       <h1>Shopping list</h1>
       <p>Pick recipes for the week, or add your own items. Your list stays in this browser.</p>
@@ -32,8 +32,11 @@
       </section>
       <p id="shopping-error" class="error" role="alert"></p>
       <p id="shopping-message" class="backup-message" role="status"></p>
-      <section class="shopping-section" aria-labelledby="list-heading">
-        <h2 id="list-heading">Your list</h2>
+      <section id="shopping-list" class="shopping-section" aria-labelledby="list-heading">
+        <div class="shopping-list-header">
+          <h2 id="list-heading">Your list</h2>
+          <button id="print-shopping-list" type="button">Print shopping list</button>
+        </div>
         <p class="muted">Tick items off as you shop.</p>
         <p id="shopping-empty">Your list is empty. Pick recipes or add an item above.</p>
         <ul id="shopping-items" class="shopping-items"></ul>
