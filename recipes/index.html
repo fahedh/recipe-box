@@ -16,6 +16,19 @@
           <button type="button" class="big-button" data-action="add">Add your first recipe</button>
         </div>
         <div id="list-state" hidden>
+          <div class="search">
+            <label for="recipe-search">Find a recipe by an ingredient</label>
+            <input
+              id="recipe-search"
+              type="text"
+              inputmode="search"
+              enterkeyhint="search"
+              autocomplete="off"
+              autocapitalize="off"
+              placeholder="Type an ingredient, such as eggs"
+            />
+          </div>
+          <p id="no-match" class="no-match" role="status" hidden>No recipes use that ingredient</p>
           <ul id="recipe-list" class="recipe-list"></ul>
           <button type="button" data-action="add">Add a recipe</button>
         </div>

@@ -1,0 +1,17 @@
+{
+  "milestone": "find-by-ingredient",
+  "checks": {
+    "search-lists-matches": {
+      "test": "search-lists-matches: typing an ingredient lists only the recipes that use it",
+      "file": "src/search.test.ts"
+    },
+    "search-forgiving": {
+      "test": "search-forgiving: matching ignores capital letters and extra spaces",
+      "file": "src/search.test.ts"
+    },
+    "search-no-match": {
+      "test": "search-no-match: when nothing matches, a plain message says so",
+      "file": "src/search.test.ts"
+    }
+  }
+}

@@ -19,6 +19,7 @@ import {
   updateRecipe,
   type Recipe,
 } from './recipes';
+import { NO_MATCH_MESSAGE, searchRecipes } from './search';
 
 function must<T extends HTMLElement>(id: string): T {
   const el = document.getElementById(id);
@@ -47,6 +48,11 @@ const confirmText = must<HTMLElement>('confirm-text');
 const reminder = must<HTMLElement>('export-reminder');
 const backupMessage = must<HTMLElement>('backup-message');
 const importInput = must<HTMLInputElement>('import-file');
+const searchInput = must<HTMLInputElement>('recipe-search');
+const noMatch = must<HTMLElement>('no-match');
+
+// The list follows what is typed; clearing the box shows every recipe again.
+searchInput.addEventListener('input', renderList);
 
 /** The recipe being edited, or null when the form is adding a new one. */
 let editingId: string | null = null;
@@ -70,8 +76,11 @@ function renderList(): void {
   emptyState.hidden = mode !== 'empty';
   listState.hidden = mode !== 'list';
   reminder.hidden = !shouldShowReminder(window.localStorage, recipes);
+  const shown = searchRecipes(recipes, searchInput.value);
+  noMatch.textContent = NO_MATCH_MESSAGE;
+  noMatch.hidden = mode !== 'list' || shown.length > 0;
   recipeList.replaceChildren(
-    ...recipes.map((recipe) => {
+    ...shown.map((recipe) => {
       const row = document.createElement('li');
       const link = document.createElement('a');
       link.className = 'recipe-row';
