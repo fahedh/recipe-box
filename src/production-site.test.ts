@@ -260,6 +260,18 @@ async function exerciseProduction(viewport: { width: number; height: number }): 
     await page.reload();
     await browserExpect(shopping.locator('li label')).toHaveText(['2 carrots', '1 onion', 'Dish soap']);
     await browserExpect(shopping.getByRole('checkbox', { name: 'Dish soap', exact: true })).toBeChecked();
+    await shopping.getByRole('button', { name: 'Remove 1 onion', exact: true }).click();
+    await browserExpect(shopping.locator('li label')).toHaveText(['2 carrots', 'Dish soap']);
+    await page.reload();
+    await browserExpect(shopping.getByRole('checkbox', { name: '1 onion', exact: true })).toHaveCount(0);
+    await browserExpect(shopping.locator('li label')).toHaveText(['2 carrots', 'Dish soap']);
+    await browserExpect(shopping.getByRole('checkbox', { name: '2 carrots', exact: true })).not.toBeChecked();
+    await browserExpect(shopping.getByRole('checkbox', { name: 'Dish soap', exact: true })).toBeChecked();
+    await page.getByRole('link', { name: 'Recipes', exact: true }).click();
+    await browserExpect(page.locator('.recipe-row')).toHaveText(['Carrot soup', 'Rice']);
+    await page.getByRole('link', { name: 'Carrot soup', exact: true }).click();
+    await browserExpect(page.locator('#view-ingredients li')).toHaveText(['2 carrots', '1 onion']);
+    await browserExpect(page.locator('#view-steps li')).toHaveText(['Chop the vegetables.', 'Simmer until soft.']);
     await page.getByRole('link', { name: 'Home', exact: true }).click();
     expect(new URL(page.url()).pathname).toBe(prefix);
     await browserExpect(page.locator('#recipe-count')).toHaveText('2 recipes saved');
@@ -271,6 +283,96 @@ async function exerciseProduction(viewport: { width: number; height: number }): 
 
 it('production-phone: static /recipe-box/ pages load assets and recipe, backup and shopping controls work on a phone', async () => {
   await exerciseProduction({ width: 360, height: 740 });
+}, 60_000);
+
+it('repair-online-keeps-data: existing recipes and checked and unchecked shopping items survive built phone page visits and reloads', async () => {
+  // Synthetic snapshots of the existing v1 format, independent of application
+  // storage helpers so a changed key or shape cannot silently change the fixture.
+  const recipes = [
+    {
+      id: 'test-courgette-stew', name: 'Test courgette stew',
+      ingredients: ['2 courgettes', '1 cup lentils'],
+      steps: ['Slice the courgettes.', 'Simmer with the lentils.'],
+      updatedAt: 1_700_000_000_000,
+    },
+    {
+      id: 'test-oat-porridge', name: 'Test oat porridge',
+      ingredients: ['1 cup oats', '2 cups water'],
+      steps: ['Combine oats and water.', 'Stir until thick.'],
+      updatedAt: 1_700_000_001_000,
+    },
+  ];
+  const items = [
+    { text: '2 courgettes', checked: false },
+    { text: '1 cup oats', checked: true },
+    { text: 'Test dish cloth', checked: false },
+  ];
+  // Seed once before the first navigation. Reloads must read what the app kept;
+  // an init script that resets storage on each navigation would hide data loss.
+  const context = await browser.newContext({
+    viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true,
+    storageState: {
+      cookies: [],
+      origins: [{
+        origin: new URL(site.address).origin,
+        localStorage: [
+          { name: 'recipe-box:v1', value: JSON.stringify(recipes) },
+          { name: 'recipe-box:shopping-list:v1', value: JSON.stringify(items) },
+        ],
+      }],
+    },
+  });
+  const failures: string[] = [];
+  try {
+    const page = await context.newPage();
+    watchLoads(page, failures);
+    const shopping = page.getByRole('region', { name: 'Your list', exact: true });
+    const expectShopping = async (): Promise<void> => {
+      await browserExpect(shopping.locator('li label')).toHaveText(items.map((item) => item.text));
+      for (const item of items) {
+        await browserExpect(shopping.getByRole('checkbox', { name: item.text, exact: true }))
+          .toBeChecked({ checked: item.checked });
+      }
+    };
+    await openDirectly(page, site.address);
+    await browserExpect(page.locator('#recipe-count')).toHaveText('2 recipes saved');
+    await page.reload();
+    await browserExpect(page.locator('#recipe-count')).toHaveText('2 recipes saved');
+    await openDirectly(page, `${site.address}shopping-list/`);
+    await expectShopping();
+    await page.reload();
+    await expectShopping();
+
+    await page.getByRole('link', { name: 'Recipes', exact: true }).click();
+    await auditAssets(page);
+    await browserExpect(page.locator('.recipe-row')).toHaveText(recipes.map((recipe) => recipe.name));
+    await page.reload();
+    await browserExpect(page.locator('.recipe-row')).toHaveText(recipes.map((recipe) => recipe.name));
+    for (const recipe of recipes) {
+      await page.getByRole('link', { name: recipe.name, exact: true }).click();
+      const expectRecipe = async (): Promise<void> => {
+        await browserExpect(page.locator('#view-name')).toHaveText(recipe.name);
+        await browserExpect(page.locator('#view-ingredients li')).toHaveText(recipe.ingredients);
+        await browserExpect(page.locator('#view-steps li')).toHaveText(recipe.steps);
+      };
+      await expectRecipe();
+      await page.reload();
+      await expectRecipe();
+      await page.getByRole('link', { name: 'Back', exact: true }).click();
+    }
+    await page.getByRole('link', { name: 'Shopping list', exact: true }).click();
+    await expectShopping();
+    await page.reload();
+    await expectShopping();
+    // Also retain IDs, timestamps and the existing storage representation.
+    expect(await page.evaluate(() => ({
+      recipes: localStorage.getItem('recipe-box:v1'),
+      shopping: localStorage.getItem('recipe-box:shopping-list:v1'),
+    }))).toEqual({ recipes: JSON.stringify(recipes), shopping: JSON.stringify(items) });
+    expect(failures).toEqual([]);
+  } finally {
+    await context.close();
+  }
 }, 60_000);
 
 it('production-desktop: static /recipe-box/ pages load assets and recipe, backup and shopping controls work on desktop', async () => {
