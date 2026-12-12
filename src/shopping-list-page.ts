@@ -7,6 +7,7 @@ import {
   mergeItems,
   removeItem,
   saveShoppingList,
+  shoppingCountText,
   tickItem,
   type ShoppingItem,
 } from './shopping-list';
@@ -29,6 +30,7 @@ const list = must<HTMLUListElement>('shopping-items');
 const message = must<HTMLElement>('shopping-message');
 const error = must<HTMLElement>('shopping-error');
 const empty = must<HTMLElement>('shopping-empty');
+const countLine = must<HTMLElement>('shopping-count');
 const undo = must<HTMLButtonElement>('undo-remove');
 const ownInput = must<HTMLInputElement>('own-item');
 const picker = must<HTMLFieldSetElement>('recipe-picker');
@@ -50,6 +52,7 @@ function save(next: ShoppingItem[]): boolean {
 
 function renderList(focusIndex?: number): void {
   empty.hidden = items.length > 0;
+  countLine.textContent = shoppingCountText(items.length);
   undo.hidden = removed === null;
   list.replaceChildren(...items.map((item, index) => {
     const row = document.createElement('li');
