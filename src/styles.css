@@ -183,6 +183,26 @@ a.recipe-row:focus-visible {
   width: 100%;
 }
 
+/* Search: a big box right above the list, easy to reach with a thumb. */
+.search {
+  margin-bottom: 1rem;
+}
+
+.search label {
+  margin-top: 0;
+}
+
+#recipe-search {
+  min-height: 4rem;
+  font-size: 1.2rem;
+}
+
+.no-match {
+  font-size: 1.2rem;
+  font-weight: 600;
+  margin: 0 0 1rem;
+}
+
 /* Reading a recipe: large text, generous spacing, easy to read at arm's length. */
 .back-button {
   margin-bottom: 1rem;
