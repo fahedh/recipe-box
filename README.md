@@ -46,8 +46,12 @@ On the **Recipes** page, under **Back up your recipes**:
 
 On the **Recipes** page, tap **Import** and choose a file you saved with Export.
 
-- Recipes from the file that are not here yet are added.
-- If a recipe is already here, the copy that was saved most recently is kept. Nothing is duplicated, so importing the same file twice is safe.
+Import matches recipes by their ID, which each recipe gets when it is first saved. It does not compare names or contents.
+
+- Recipes in the file with an ID that is not here yet are added.
+- If a recipe with the same ID is already here, the copy that was saved most recently is kept.
+- Importing the same file again does not duplicate those recipes, so it is safe to repeat.
+- Two recipes that were typed in separately are different recipes, even if they have the same name or ingredients. They have different IDs, so both are kept.
 - Recipes already here that are not in the file are left alone.
 - If the file is not a Recipe Box export, or is damaged, it is refused and your recipes are not changed. A message says what happened.
 
