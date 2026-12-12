@@ -304,10 +304,16 @@ it('production-missing-script: the static asset audit rejects a page with an omi
     const script = await page.locator('script[type="module"][src]').first().getAttribute('src');
     if (!script) throw new Error('Expected a production module');
     const incomplete = new Map(upload);
-    expect(incomplete.delete(new URL(script, site.address).pathname)).toBe(true);
+    const missingPath = new URL(script, site.address).pathname;
+    expect(incomplete.delete(missingPath)).toBe(true);
     broken = await staticSite(incomplete);
+    const failures: string[] = [];
+    watchLoads(page, failures);
     await page.goto(broken.address);
     await expect(auditAssets(page)).rejects.toThrow(/Production asset .* returned 404/);
+    // Prove the same load monitor used by the working-page checks sees the
+    // browser's missing module, as well as the explicit asset audit detecting it.
+    expect(failures).toContain(`${new URL(missingPath, broken.address).href}: 404`);
     await browserExpect(page.locator('#recipe-count')).toHaveText('');
   } finally {
     await context.close();
