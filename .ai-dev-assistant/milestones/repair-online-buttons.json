@@ -1,6 +1,14 @@
 {
   "milestone": "repair-online-buttons",
   "checks": {
+    "repair-online-save": {
+      "test": "production-phone: static /recipe-box/ pages load assets and recipe, backup and shopping controls work on a phone",
+      "file": "src/production-site.test.ts"
+    },
+    "repair-online-search": {
+      "test": "repair-online-search: built phone recipes match ingredients despite capitals and extra spaces and show a plain no-match message",
+      "file": "src/production-site.test.ts"
+    },
     "repair-online-shopping": {
       "test": "production-phone: static /recipe-box/ pages load assets and recipe, backup and shopping controls work on a phone",
       "file": "src/production-site.test.ts"
@@ -9,5 +17,8 @@
       "test": "repair-online-keeps-data: existing recipes and checked and unchecked shopping items survive built phone page visits and reloads",
       "file": "src/production-site.test.ts"
     }
+  },
+  "omitted": {
+    "repair-online-buttons-try-it": "Publish-only check in docs/ai-brief.md. Local built-site tests under /recipe-box/ cannot prove that the repaired merged version reaches https://fahedh.github.io/recipe-box/, https://fahedh.github.io/recipe-box/recipes/ and https://fahedh.github.io/recipe-box/shopping-list/. Only the PC's Publish after acceptance supplies that delivery evidence; no automated test is named for this check and no deployment or live result is claimed."
   }
 }

@@ -285,6 +285,56 @@ it('production-phone: static /recipe-box/ pages load assets and recipe, backup a
   await exerciseProduction({ width: 360, height: 740 });
 }, 60_000);
 
+it('repair-online-search: built phone recipes match ingredients despite capitals and extra spaces and show a plain no-match message', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true,
+  });
+  const failures: string[] = [];
+  try {
+    const page = await context.newPage();
+    watchLoads(page, failures);
+    await openDirectly(page, `${site.address}recipes/`);
+    await page.getByRole('button', { name: 'Add your first recipe', exact: true }).click();
+    // The matching ingredient is absent from the name and has internal spaces.
+    await page.getByLabel('Name', { exact: true }).fill('Family lunch');
+    await page.getByLabel('Ingredients', { exact: true }).fill('250 g cherry   tomatoes\n1 tin beans');
+    await page.getByLabel('Steps', { exact: true }).fill('Warm the beans.\nStir in the tomatoes.');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await browserExpect(page.locator('.recipe-row')).toHaveText(['Family lunch']);
+
+    // A matching name alone must not qualify a recipe whose ingredients differ.
+    await page.getByRole('button', { name: 'Add a recipe', exact: true }).click();
+    await page.getByLabel('Name', { exact: true }).fill('Cherry tomatoes');
+    await page.getByLabel('Ingredients', { exact: true }).fill('1 cup rice\n2 cups water');
+    await page.getByLabel('Steps', { exact: true }).fill('Simmer the rice.');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await page.reload();
+    await browserExpect(page.locator('.recipe-row')).toHaveText(['Family lunch', 'Cherry tomatoes']);
+
+    const search = page.getByLabel('Find a recipe by an ingredient', { exact: true });
+    await search.fill('cherry tomatoes');
+    await browserExpect(page.locator('.recipe-row')).toHaveText(['Family lunch']);
+    await search.fill('  ChErRy    ToMaToEs  ');
+    await browserExpect(page.locator('.recipe-row')).toHaveText(['Family lunch']);
+    await browserExpect(page.locator('#no-match')).toBeHidden();
+    await page.getByRole('link', { name: 'Family lunch', exact: true }).click();
+    await browserExpect(page.locator('#view-ingredients li')).toHaveText(['250 g cherry   tomatoes', '1 tin beans']);
+    await browserExpect(page.locator('#view-steps li')).toHaveText(['Warm the beans.', 'Stir in the tomatoes.']);
+    await page.getByRole('link', { name: 'Back', exact: true }).click();
+
+    await search.fill('bananas');
+    await browserExpect(page.locator('.recipe-row')).toHaveCount(0);
+    await browserExpect(page.locator('p#no-match')).toBeVisible();
+    await browserExpect(page.locator('p#no-match')).toHaveText('No recipes use that ingredient');
+    await search.fill('   ');
+    await browserExpect(page.locator('.recipe-row')).toHaveText(['Family lunch', 'Cherry tomatoes']);
+    await browserExpect(page.locator('#no-match')).toBeHidden();
+    expect(failures).toEqual([]);
+  } finally {
+    await context.close();
+  }
+}, 60_000);
+
 it('repair-online-keeps-data: existing recipes and checked and unchecked shopping items survive built phone page visits and reloads', async () => {
   // Synthetic snapshots of the existing v1 format, independent of application
   // storage helpers so a changed key or shape cannot silently change the fixture.
