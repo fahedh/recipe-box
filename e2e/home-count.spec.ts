@@ -1,4 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
+import { exerciseHomeSearch } from './home-search-checks';
+
+test('home search keeps the saved total beside the field on a phone through filtering and saved changes', async ({ page, baseURL }) => {
+  if (!baseURL) throw new Error('Expected the configured task server');
+  await exerciseHomeSearch(page, baseURL, { width: 320, height: 740 });
+});
+
+test('home search keeps the saved total beside the field on desktop through filtering and saved changes', async ({ page, baseURL }) => {
+  if (!baseURL) throw new Error('Expected the configured task server');
+  await exerciseHomeSearch(page, baseURL, { width: 1280, height: 800 });
+});
 
 function recipes(count: number): unknown[] {
   return Array.from({ length: count }, (_, i) => ({
