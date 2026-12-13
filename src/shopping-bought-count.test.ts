@@ -74,10 +74,15 @@ async function expectProgress(page: Page, bought: number, total: number): Promis
   }
 }
 
+function shoppingCheckbox(page: Page, name: string) {
+  return page.getByRole('region', { name: 'Your list', exact: true })
+    .getByRole('checkbox', { name, exact: true });
+}
+
 async function expectItems(page: Page, items: ShoppingItem[]): Promise<void> {
   await browserExpect(page.locator('#shopping-items li label')).toHaveText(items.map((item) => item.text));
   for (const item of items) {
-    await browserExpect(page.getByRole('checkbox', { name: item.text, exact: true }))
+    await browserExpect(shoppingCheckbox(page, item.text))
       .toBeChecked({ checked: item.checked });
   }
   await expectProgress(page, items.filter((item) => item.checked).length, items.length);
@@ -89,7 +94,8 @@ async function addOwnItem(page: Page, text: string): Promise<void> {
 }
 
 async function addRecipe(page: Page, name: string): Promise<void> {
-  await page.getByRole('checkbox', { name, exact: true }).check();
+  await page.getByRole('region', { name: 'Pick recipes', exact: true })
+    .getByRole('checkbox', { name, exact: true }).check();
   await page.getByRole('button', { name: 'Add ingredients', exact: true }).click();
 }
 
@@ -126,7 +132,7 @@ it('bought-count-labels', async () => {
     const page = await context.newPage();
     await page.goto(`${address}shopping-list/`);
     await expectProgress(page, 0, 5);
-    const milk = page.getByRole('checkbox', { name: 'Milk', exact: true });
+    const milk = shoppingCheckbox(page, 'Milk');
     // Ticks update bought controls without rendering rows: retain the DOM node and focus.
     const originalCheckbox = await milk.elementHandle();
     if (!originalCheckbox) throw new Error('Expected the Milk checkbox');
@@ -135,10 +141,10 @@ it('bought-count-labels', async () => {
     await expectProgress(page, 1, 5);
     await browserExpect(milk).toBeFocused();
     expect(await originalCheckbox.evaluate((element) => element.isConnected && element === document.activeElement)).toBe(true);
-    await page.getByRole('checkbox', { name: 'Soap', exact: true }).check();
+    await shoppingCheckbox(page, 'Soap').check();
     await expectProgress(page, 2, 5);
     for (const name of ['Eggs', 'Rice', 'Water']) {
-      await page.getByRole('checkbox', { name, exact: true }).check();
+      await shoppingCheckbox(page, name).check();
     }
     await expectProgress(page, 5, 5);
     await page.reload();
@@ -165,11 +171,11 @@ it('bought-count-labels', async () => {
     await page.getByRole('button', { name: 'Clear bought items', exact: true }).click();
     let remainingBought = fiveItems.length;
     for (const item of fiveItems) {
-      await page.getByRole('checkbox', { name: item.text, exact: true }).uncheck();
+      await shoppingCheckbox(page, item.text).uncheck();
       remainingBought -= 1;
       await expectProgress(page, remainingBought, 5);
       if (remainingBought > 0) {
-        await browserExpect(page.getByRole('checkbox', { name: item.text, exact: true })).toBeFocused();
+        await browserExpect(shoppingCheckbox(page, item.text)).toBeFocused();
         await browserExpect(page.locator('#clear-bought-question')).toHaveText(
           `Remove ${remainingBought} ${remainingBought === 1 ? 'item' : 'items'} ticked as bought?`,
         );
@@ -197,7 +203,7 @@ it('bought-count-updates', async () => {
     await expectProgress(page, 0, 2);
     await addOwnItem(page, 'Milk');
     await expectProgress(page, 0, 3);
-    await page.getByRole('checkbox', { name: 'Water', exact: true }).check();
+    await shoppingCheckbox(page, 'Water').check();
     await expectProgress(page, 1, 3);
     await addOwnItem(page, '  WATER  ');
     await expectProgress(page, 1, 3);
@@ -205,16 +211,16 @@ it('bought-count-updates', async () => {
     await expectProgress(page, 1, 4);
     await addRecipe(page, 'Soup');
     await expectProgress(page, 1, 4);
-    await page.getByRole('checkbox', { name: 'Milk', exact: true }).check();
+    await shoppingCheckbox(page, 'Milk').check();
     await expectProgress(page, 2, 4);
-    await page.getByRole('checkbox', { name: 'Water', exact: true }).uncheck();
+    await shoppingCheckbox(page, 'Water').uncheck();
     await expectProgress(page, 1, 4);
-    await browserExpect(page.getByRole('checkbox', { name: 'Water', exact: true })).toBeFocused();
+    await browserExpect(shoppingCheckbox(page, 'Water')).toBeFocused();
     await page.getByRole('button', { name: 'Remove Milk', exact: true }).click();
     await expectProgress(page, 0, 3);
     await page.getByRole('button', { name: 'Undo last removal', exact: true }).click();
     await expectProgress(page, 1, 4);
-    await browserExpect(page.getByRole('checkbox', { name: 'Milk', exact: true })).toBeFocused();
+    await browserExpect(shoppingCheckbox(page, 'Milk')).toBeFocused();
     await page.getByRole('button', { name: 'Remove Carrots', exact: true }).click();
     await expectProgress(page, 1, 3);
     await page.getByRole('button', { name: 'Undo last removal', exact: true }).click();
@@ -248,7 +254,7 @@ it('bought-count-updates', async () => {
       { text: 'Carrots', checked: false }, { text: 'Water', checked: false },
       { text: 'Milk', checked: true }, { text: 'Rice', checked: false }, { text: 'Bread', checked: false },
     ]);
-    await browserExpect(page.getByRole('checkbox', { name: 'Milk', exact: true })).toBeFocused();
+    await browserExpect(shoppingCheckbox(page, 'Milk')).toBeFocused();
     await page.reload();
     await expectProgress(page, 1, 5);
     await clearBought(page);
@@ -278,7 +284,7 @@ it('bought-count-empty', async () => {
     await expectProgress(page, 0, 0);
     await page.getByRole('button', { name: 'Undo last removal', exact: true }).click();
     await expectProgress(page, 0, 1);
-    await page.getByRole('checkbox', { name: 'Milk', exact: true }).check();
+    await shoppingCheckbox(page, 'Milk').check();
     await expectProgress(page, 1, 1);
     await clearBought(page);
     await expectProgress(page, 0, 0);
@@ -294,7 +300,7 @@ it('bought-count-empty', async () => {
     await expectProgress(page, 0, 0);
     await addOwnItem(page, 'Soap');
     await expectProgress(page, 0, 1);
-    await page.getByRole('checkbox', { name: 'Soap', exact: true }).check();
+    await shoppingCheckbox(page, 'Soap').check();
     await clearBought(page);
     await expectProgress(page, 0, 0);
     await page.reload();
@@ -337,7 +343,7 @@ it('bought-count-keeps-data', async () => {
     await expectProgress(page, 1, 3);
     await clearBought(page);
     await expectProgress(page, 0, 2);
-    await page.getByRole('checkbox', { name: 'Water', exact: true }).check();
+    await shoppingCheckbox(page, 'Water').check();
     await expectProgress(page, 1, 2);
     const unchanged = [{ text: 'Water', checked: true }, { text: 'Soap', checked: false }];
     const beforeFailure = await savedData(page);
@@ -350,18 +356,19 @@ it('bought-count-keeps-data', async () => {
       await browserExpect(page.locator('#bought-recovery-message')).toContainText('1 group available to undo.');
     }
     // click() allows the app to roll the checkbox back after the refused save.
-    await page.getByRole('checkbox', { name: 'Water', exact: true }).click();
+    await shoppingCheckbox(page, 'Water').click();
     await expectFailedSave();
-    await browserExpect(page.getByRole('checkbox', { name: 'Water', exact: true })).toBeFocused();
-    await page.getByRole('checkbox', { name: 'Soap', exact: true }).click();
+    await browserExpect(shoppingCheckbox(page, 'Water')).toBeFocused();
+    await shoppingCheckbox(page, 'Soap').click();
     await expectFailedSave();
-    await browserExpect(page.getByRole('checkbox', { name: 'Soap', exact: true })).toBeFocused();
+    await browserExpect(shoppingCheckbox(page, 'Soap')).toBeFocused();
     await addOwnItem(page, 'Eggs');
     await expectFailedSave();
     await browserExpect(page.getByLabel('Item', { exact: true })).toHaveValue('Eggs');
     await addRecipe(page, 'Soup');
     await expectFailedSave();
-    await browserExpect(page.getByRole('checkbox', { name: 'Soup', exact: true })).toBeChecked();
+    await browserExpect(page.getByRole('region', { name: 'Pick recipes', exact: true })
+      .getByRole('checkbox', { name: 'Soup', exact: true })).toBeChecked();
     await page.getByRole('button', { name: 'Remove Water', exact: true }).click();
     await expectFailedSave();
     await page.getByRole('button', { name: 'Undo last removal', exact: true }).click();
