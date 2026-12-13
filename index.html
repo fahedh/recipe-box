@@ -10,13 +10,31 @@
     <main>
       <h1>Recipe Box</h1>
       <p class="muted">Your recipes and your shopping list, kept on this phone.</p>
-      <p id="recipe-count" class="recipe-count" role="status"></p>
+      <div class="search">
+        <label for="recipe-search">Find a recipe by an ingredient</label>
+        <div class="home-search-row">
+          <input
+            id="recipe-search"
+            type="text"
+            inputmode="search"
+            enterkeyhint="search"
+            autocomplete="off"
+            autocapitalize="off"
+            placeholder="eggs"
+          />
+          <p id="recipe-count" class="recipe-count" role="status"></p>
+        </div>
+      </div>
       <nav aria-label="Main">
         <ul>
           <li><a class="button" href="recipes/">Recipes</a></li>
           <li><a class="button" href="shopping-list/">Shopping list</a></li>
         </ul>
       </nav>
+      <section aria-label="Recipe search results">
+        <p id="no-match" class="no-match" role="status" hidden>No recipes use that ingredient</p>
+        <ul id="recipe-list" class="recipe-list"></ul>
+      </section>
     </main>
     <script type="module" src="./src/home-page.ts"></script>
   </body>

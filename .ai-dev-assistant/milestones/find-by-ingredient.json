@@ -12,6 +12,14 @@
     "search-no-match": {
       "test": "search-no-match: when nothing matches, a plain message says so",
       "file": "src/search.test.ts"
+    },
+    "home-search-phone": {
+      "test": "home-search-phone: built home shows zero, one and twelve beside search, keeps totals while matching and refreshes after saved changes on a phone",
+      "file": "src/production-site.test.ts"
+    },
+    "home-search-desktop": {
+      "test": "home-search-desktop: built home shows zero, one and twelve beside search, keeps totals while matching and refreshes after saved changes on desktop",
+      "file": "src/production-site.test.ts"
     }
   }
 }

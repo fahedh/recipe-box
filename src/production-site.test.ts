@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium, expect as browserExpect, type Browser, type Page } from '@playwright/test';
 import { build } from 'vite';
 import { afterAll, beforeAll, expect, it } from 'vitest';
+import { exerciseHomeSearch } from '../e2e/home-search-checks';
 
 const projectRoot = fileURLToPath(new URL('../', import.meta.url));
 const prefix = '/recipe-box/';
@@ -423,6 +424,28 @@ it('repair-online-keeps-data: existing recipes and checked and unchecked shoppin
   } finally {
     await context.close();
   }
+}, 60_000);
+
+async function exerciseProductionHome(viewport: { width: number; height: number }): Promise<void> {
+  const context = await browser.newContext({ viewport });
+  const failures: string[] = [];
+  try {
+    const page = await context.newPage();
+    watchLoads(page, failures);
+    await exerciseHomeSearch(page, site.address, viewport);
+    await auditAssets(page);
+    expect(failures).toEqual([]);
+  } finally {
+    await context.close();
+  }
+}
+
+it('home-search-phone: built home shows zero, one and twelve beside search, keeps totals while matching and refreshes after saved changes on a phone', async () => {
+  await exerciseProductionHome({ width: 320, height: 740 });
+}, 60_000);
+
+it('home-search-desktop: built home shows zero, one and twelve beside search, keeps totals while matching and refreshes after saved changes on desktop', async () => {
+  await exerciseProductionHome({ width: 1280, height: 800 });
 }, 60_000);
 
 it('production-desktop: static /recipe-box/ pages load assets and recipe, backup and shopping controls work on desktop', async () => {

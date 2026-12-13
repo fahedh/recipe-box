@@ -3,7 +3,7 @@
 Recipe Box is a small recipe website for one person, made to use on a phone in the kitchen. The text and buttons are big and the pages are plain, so it is easy to use with messy hands.
 
 - **Recipes:** save recipes with a name, ingredients and steps, and read them while you cook.
-- **Find by ingredient:** type an ingredient you have on the Recipes page to see only the recipes that use it.
+- **Find by ingredient:** type an ingredient you have on Home or the Recipes page to see only the recipes that use it. Home shows your saved recipe total beside the search box, even while filtering.
 - **Shopping list:** pick recipes for the week to add their ingredients, add your own items such as milk or soap, tick items off and print the list.
 
 ## Where your recipes are kept

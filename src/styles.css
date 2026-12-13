@@ -214,6 +214,25 @@ a.recipe-row:focus-visible {
   display: none;
 }
 
+/* Keep the saved total beside Home search, including on a narrow phone. */
+.home-search-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.home-search-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.home-search-row .recipe-count {
+  flex: 0 1 auto;
+  max-width: 45%;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 /* Reading a recipe: large text, generous spacing, easy to read at arm's length. */
 .back-button {
   margin-bottom: 1rem;
