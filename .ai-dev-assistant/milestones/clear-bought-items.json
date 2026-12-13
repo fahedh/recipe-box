@@ -1,0 +1,21 @@
+{
+  "milestone": "clear-bought-items",
+  "checks": {
+    "bought-confirm-cancel": {
+      "test": "bought-confirm-cancel",
+      "file": "src/shopping-clear.test.ts"
+    },
+    "bought-clear-saved": {
+      "test": "bought-clear-saved",
+      "file": "src/shopping-clear.test.ts"
+    },
+    "bought-undo": {
+      "test": "bought-undo",
+      "file": "src/shopping-clear.test.ts"
+    },
+    "bought-save-safety": {
+      "test": "bought-save-safety",
+      "file": "src/shopping-clear.test.ts"
+    }
+  }
+}

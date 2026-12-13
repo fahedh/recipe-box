@@ -88,6 +88,270 @@ async function expectTouchTarget(page: Page, name: string): Promise<void> {
   expect(box?.height ?? 0).toBeGreaterThanOrEqual(48);
 }
 
+async function openBoughtConfirmation(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Clear bought items', exact: true }).click();
+  await browserExpect(page.locator('#clear-bought-confirmation')).toBeVisible();
+  await browserExpect(page.locator('#cancel-clear-bought')).toBeFocused();
+}
+
+async function clearBoughtItems(page: Page): Promise<void> {
+  await openBoughtConfirmation(page);
+  await page.getByRole('button', { name: 'Remove bought items', exact: true }).click();
+}
+
+async function setStorageBlocked(page: Page, blocked: boolean): Promise<void> {
+  await page.evaluate((shouldBlock) => {
+    if (!document.body.dataset.storageHook) {
+      const write = Storage.prototype.setItem;
+      document.body.dataset.storageWrites = '0';
+      document.body.dataset.storageHook = 'true';
+      Storage.prototype.setItem = function (this: Storage, key: string, value: string) {
+        document.body.dataset.storageWrites = String(Number(document.body.dataset.storageWrites) + 1);
+        if (document.body.dataset.storageBlocked === 'true') {
+          throw new DOMException('Storage is blocked', 'QuotaExceededError');
+        }
+        write.call(this, key, value);
+      };
+    }
+    document.body.dataset.storageBlocked = String(shouldBlock);
+  }, blocked);
+}
+
+it('bought-confirm-cancel', async () => {
+  const context = await phoneContext();
+  try {
+    const page = await context.newPage();
+    await prepareMixedList(page);
+    const saved = await savedData(page);
+    await setStorageBlocked(page, false);
+    await expectTouchTarget(page, 'Clear bought items');
+    await openBoughtConfirmation(page);
+    await browserExpect(page.locator('#clear-bought-question')).toHaveText('Remove 2 items ticked as bought?');
+    await expectTouchTarget(page, 'Cancel');
+    await expectTouchTarget(page, 'Remove bought items');
+    await expectItems(page, mixedItems);
+    expect(await savedData(page)).toEqual(saved);
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await browserExpect(page.locator('#clear-bought-confirmation')).toBeHidden();
+    await browserExpect(page.locator('#clear-bought-items')).toBeFocused();
+    await browserExpect(page.locator('#undo-remove')).toBeVisible();
+    await browserExpect(page.locator('body')).toHaveAttribute('data-storage-writes', '0');
+    await expectItems(page, mixedItems);
+    expect(await savedData(page)).toEqual(saved);
+
+    // A later cancelled clear must preserve both kinds of existing recovery.
+    await clearBoughtItems(page);
+    await page.getByRole('checkbox', { name: 'Water', exact: true }).check();
+    const beforeCancel = await savedData(page);
+    await openBoughtConfirmation(page);
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    expect(await savedData(page)).toEqual(beforeCancel);
+    await browserExpect(page.locator('#bought-recovery-message')).toContainText('1 group available to undo.');
+    await browserExpect(page.locator('#undo-remove')).toBeVisible();
+
+    // Live tick changes update the question and close it when no bought items remain.
+    await openBoughtConfirmation(page);
+    await page.getByRole('checkbox', { name: 'Water', exact: true }).uncheck();
+    await browserExpect(page.locator('#clear-bought-confirmation')).toBeHidden();
+    await browserExpect(page.locator('#clear-bought-items')).toBeFocused();
+    const noTicksSaved = await savedData(page);
+    const writes = await page.locator('body').getAttribute('data-storage-writes');
+    await page.getByRole('button', { name: 'Clear bought items', exact: true }).click();
+    await browserExpect(page.locator('#shopping-message')).toHaveText('No bought items to clear. Tick items off as you shop.');
+    await page.locator('#confirm-clear-bought').dispatchEvent('click');
+    await expectItems(page, [mixedItems[1]!, mixedItems[3]!]);
+    expect(await savedData(page)).toEqual(noTicksSaved);
+    expect(await page.locator('body').getAttribute('data-storage-writes')).toBe(writes);
+    await page.getByRole('button', { name: 'Undo clear bought items', exact: true }).click();
+    await expectItems(page, mixedItems);
+    await page.getByRole('button', { name: 'Undo last removal', exact: true }).click();
+    await expectItems(page, [...mixedItems, { text: 'Temporary item', checked: false }]);
+    await page.reload();
+    await expectItems(page, [...mixedItems, { text: 'Temporary item', checked: false }]);
+  } finally {
+    await context.close();
+  }
+}, 60_000);
+
+it('bought-clear-saved', async () => {
+  const context = await phoneContext();
+  try {
+    const page = await context.newPage();
+    await prepareMixedList(page);
+    const saved = await savedData(page);
+    await openBoughtConfirmation(page);
+    await expectItems(page, mixedItems);
+    expect(await savedData(page)).toEqual(saved);
+    await page.getByRole('button', { name: 'Remove bought items', exact: true }).click();
+    const remaining = [mixedItems[1]!, mixedItems[3]!];
+    await expectItems(page, remaining);
+    await browserExpect(page.locator('#shopping-empty')).toBeHidden();
+    await browserExpect(page.locator('#undo-clear-bought')).toBeFocused();
+    await browserExpect(page.locator('#clear-bought-confirmation')).toBeHidden();
+    expect(await savedData(page)).toEqual({ ...saved, [SHOPPING_STORAGE_KEY]: JSON.stringify(remaining) });
+    await page.reload();
+    await expectItems(page, remaining);
+    await browserExpect(page.locator('#bought-recovery')).toBeHidden();
+    await page.locator('#undo-clear-bought').dispatchEvent('click');
+    await expectItems(page, remaining);
+
+    await page.getByRole('checkbox', { name: 'Water', exact: true }).check();
+    await page.getByRole('checkbox', { name: 'Soap', exact: true }).check();
+    await clearBoughtItems(page);
+    await expectItems(page, []);
+    await browserExpect(page.locator('#shopping-empty')).toBeVisible();
+    await browserExpect(page.locator('#clear-bought-items')).toBeHidden();
+    await browserExpect(page.locator('#undo-clear-bought')).toBeFocused();
+    expect(await savedData(page)).toEqual({ ...saved, [SHOPPING_STORAGE_KEY]: '[]' });
+    await page.reload();
+    await expectItems(page, []);
+    await browserExpect(page.locator('#shopping-empty')).toBeVisible();
+    await browserExpect(page.locator('#bought-recovery')).toBeHidden();
+    await page.locator('#clear-bought-items').dispatchEvent('click');
+    await page.locator('#confirm-clear-bought').dispatchEvent('click');
+    await expectItems(page, []);
+    expect(await savedData(page)).toEqual({ ...saved, [SHOPPING_STORAGE_KEY]: '[]' });
+  } finally {
+    await context.close();
+  }
+}, 60_000);
+
+it('bought-undo', async () => {
+  const context = await phoneContext();
+  try {
+    const page = await context.newPage();
+    await prepareMixedList(page);
+    await clearBoughtItems(page);
+    await expectTouchTarget(page, 'Undo clear bought items');
+    await addOwnItem(page, '  mILK  ');
+    await addOwnItem(page, 'Eggs');
+    await page.getByRole('button', { name: 'Remove Water', exact: true }).click();
+    await page.getByRole('button', { name: 'Undo last removal', exact: true }).click();
+    await page.getByRole('button', { name: 'Undo clear bought items', exact: true }).click();
+    const withEggs = [...mixedItems, { text: 'Eggs', checked: false }];
+    await expectItems(page, withEggs);
+    await browserExpect(page.getByRole('checkbox', { name: 'Carrots', exact: true })).toBeFocused();
+    await browserExpect(page.locator('#bought-recovery')).toBeHidden();
+    await page.locator('#undo-clear-bought').dispatchEvent('click');
+    await expectItems(page, withEggs);
+
+    // Repeated clears undo one group at a time; individual recovery stays separate.
+    await clearBoughtItems(page);
+    await page.getByRole('checkbox', { name: 'Soap', exact: true }).check();
+    await clearBoughtItems(page);
+    await browserExpect(page.locator('#bought-recovery-message')).toContainText('2 groups available to undo.');
+    await page.getByRole('button', { name: 'Remove Water', exact: true }).click();
+    await page.getByRole('button', { name: 'Undo clear bought items', exact: true }).click();
+    await expectItems(page, [{ text: 'Soap', checked: true }, { text: 'Eggs', checked: false }]);
+    await page.getByRole('button', { name: 'Undo last removal', exact: true }).click();
+    await page.getByRole('button', { name: 'Undo clear bought items', exact: true }).click();
+    const restored = withEggs.map((item) => item.text === 'Soap' ? { ...item, checked: true } : item);
+    await expectItems(page, restored);
+
+    // No surviving original neighbours: restored items still precede later additions.
+    await page.getByRole('checkbox', { name: 'Water', exact: true }).check();
+    await page.getByRole('checkbox', { name: 'Eggs', exact: true }).check();
+    await clearBoughtItems(page);
+    await expectItems(page, []);
+    await addOwnItem(page, 'Bread');
+    await addOwnItem(page, 'eggs');
+    await page.getByRole('button', { name: 'Undo clear bought items', exact: true }).click();
+    const allRestored = [...withEggs.map((item) => ({ ...item, checked: true })), { text: 'Bread', checked: false }];
+    await expectItems(page, allRestored);
+    expect(await savedData(page)).toHaveProperty(SHOPPING_STORAGE_KEY, JSON.stringify(allRestored));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+    // Leaving ends group Undo, including a browser back/forward-cache return.
+    await clearBoughtItems(page);
+    await page.getByRole('link', { name: 'Home', exact: true }).click();
+    await page.goBack();
+    await browserExpect(page.locator('#bought-recovery')).toBeHidden();
+    await page.locator('#undo-clear-bought').dispatchEvent('click');
+    await expectItems(page, [{ text: 'Bread', checked: false }]);
+    await page.reload();
+    await expectItems(page, [{ text: 'Bread', checked: false }]);
+  } finally {
+    await context.close();
+  }
+}, 60_000);
+
+it('bought-save-safety', async () => {
+  const context = await phoneContext();
+  try {
+    const page = await context.newPage();
+    await prepareMixedList(page);
+    const initialSaved = await savedData(page);
+    await clearBoughtItems(page);
+    await page.getByRole('checkbox', { name: 'Water', exact: true }).check();
+    const beforeFailure = await savedData(page);
+    await setStorageBlocked(page, true);
+    await openBoughtConfirmation(page);
+    await page.getByRole('button', { name: 'Remove bought items', exact: true }).click();
+    await browserExpect(page.getByRole('alert')).toHaveText(
+      'The change could not be saved. The phone may be out of room or blocking storage. Please try again.',
+    );
+    await expectItems(page, [{ text: 'Water', checked: true }, { text: 'Soap', checked: false }]);
+    expect(await savedData(page)).toEqual(beforeFailure);
+    await browserExpect(page.locator('#clear-bought-confirmation')).toBeVisible();
+    await browserExpect(page.locator('#bought-recovery-message')).toContainText('1 group available to undo.');
+    await browserExpect(page.locator('#undo-remove')).toBeVisible();
+    await setStorageBlocked(page, false);
+    // Retry the same confirmation after storage becomes available, without reloading.
+    await page.getByRole('button', { name: 'Remove bought items', exact: true }).click();
+    await expectItems(page, [{ text: 'Soap', checked: false }]);
+    await browserExpect(page.getByRole('alert')).toBeEmpty();
+    await browserExpect(page.locator('#bought-recovery-message')).toContainText('2 groups available to undo.');
+
+    const beforeUndo = await savedData(page);
+    await setStorageBlocked(page, true);
+    await page.getByRole('button', { name: 'Undo clear bought items', exact: true }).click();
+    await expectItems(page, [{ text: 'Soap', checked: false }]);
+    expect(await savedData(page)).toEqual(beforeUndo);
+    await browserExpect(page.getByRole('alert')).toContainText('The change could not be saved.');
+    await browserExpect(page.locator('#bought-recovery-message')).toContainText('2 groups available to undo.');
+    await browserExpect(page.locator('#undo-remove')).toBeVisible();
+    await setStorageBlocked(page, false);
+    await page.getByRole('button', { name: 'Undo clear bought items', exact: true }).click();
+    await expectItems(page, [{ text: 'Water', checked: true }, { text: 'Soap', checked: false }]);
+    await page.getByRole('button', { name: 'Undo clear bought items', exact: true }).click();
+    const restored = mixedItems.map((item) => item.text === 'Water' ? { ...item, checked: true } : item);
+    await expectItems(page, restored);
+    await page.getByRole('button', { name: 'Undo last removal', exact: true }).click();
+    await expectItems(page, [...restored, { text: 'Temporary item', checked: false }]);
+
+    // Existing Clear list cancellation/failure retains both recoveries; success resets them.
+    await page.getByRole('button', { name: 'Remove Temporary item', exact: true }).click();
+    await clearBoughtItems(page);
+    await page.getByRole('button', { name: 'Clear list', exact: true }).click();
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await browserExpect(page.locator('#bought-recovery')).toBeVisible();
+    await browserExpect(page.locator('#undo-remove')).toBeVisible();
+    const beforeClearAll = await savedData(page);
+    await setStorageBlocked(page, true);
+    await page.getByRole('button', { name: 'Clear list', exact: true }).click();
+    await page.getByRole('button', { name: 'Clear every item', exact: true }).click();
+    await expectItems(page, [{ text: 'Soap', checked: false }]);
+    expect(await savedData(page)).toEqual(beforeClearAll);
+    await browserExpect(page.locator('#bought-recovery')).toBeVisible();
+    await browserExpect(page.locator('#undo-remove')).toBeVisible();
+    await setStorageBlocked(page, false);
+    await page.getByRole('button', { name: 'Clear list', exact: true }).click();
+    await page.getByRole('button', { name: 'Clear every item', exact: true }).click();
+    await expectItems(page, []);
+    await browserExpect(page.locator('#bought-recovery')).toBeHidden();
+    await browserExpect(page.locator('#undo-remove')).toBeHidden();
+    await page.locator('#undo-clear-bought').dispatchEvent('click');
+    await page.locator('#undo-remove').dispatchEvent('click');
+    await expectItems(page, []);
+    expect(await savedData(page)).toEqual({ ...initialSaved, [SHOPPING_STORAGE_KEY]: '[]' });
+    await page.reload();
+    await expectItems(page, []);
+    expect(await savedData(page)).toEqual({ ...initialSaved, [SHOPPING_STORAGE_KEY]: '[]' });
+  } finally {
+    await context.close();
+  }
+}, 60_000);
+
 it('clear-list-cancel: phone confirmation and cancellation write nothing and keep all items, tick states and removal undo', async () => {
   const context = await phoneContext();
   try {
