@@ -67,7 +67,7 @@ async function prepareMixedList(page: Page): Promise<void> {
 
 async function expectItems(page: Page, items: ShoppingItem[]): Promise<void> {
   await browserExpect(page.locator('#shopping-items li label')).toHaveText(items.map((item) => item.text));
-  await browserExpect(page.locator('#shopping-count')).toHaveText(`${items.length} items`);
+  await browserExpect(page.locator('#shopping-count')).toHaveText(`${items.length} ${items.length === 1 ? 'item' : 'items'}`);
   for (const item of items) {
     await browserExpect(page.getByRole('checkbox', { name: item.text, exact: true }))
       .toBeChecked({ checked: item.checked });
@@ -103,6 +103,7 @@ it('clear-list-cancel: phone confirmation and cancellation write nothing and kee
     await expectTouchTarget(page, 'Clear list');
     await page.getByRole('button', { name: 'Clear list', exact: true }).click();
     await browserExpect(page.getByRole('group', { name: 'Confirm clearing your shopping list', exact: true })).toBeVisible();
+    await browserExpect(page.locator('#clear-list-question')).toHaveText('Remove all 4 items from your list?');
     await browserExpect(page.getByRole('button', { name: 'Cancel', exact: true })).toBeFocused();
     await expectTouchTarget(page, 'Cancel');
     await expectTouchTarget(page, 'Clear every item');
@@ -132,8 +133,11 @@ it('clear-list-confirm: phone clears ticked and unticked manual and recipe items
     await prepareMixedList(page);
     const saved = await savedData(page);
     await page.getByRole('button', { name: 'Clear list', exact: true }).click();
+    await browserExpect(page.locator('#clear-list-question')).toHaveText('Remove all 4 items from your list?');
     await page.getByRole('button', { name: 'Clear every item', exact: true }).click();
     await expectItems(page, []);
+    await browserExpect(page.locator('#clear-shopping-list')).toBeHidden();
+    await browserExpect(page.getByLabel('Item', { exact: true })).toBeFocused();
     await browserExpect(page.locator('#shopping-empty')).toBeVisible();
     await browserExpect(page.locator('#shopping-message')).toHaveText('Shopping list cleared.');
     await browserExpect(page.locator('#clear-list-confirmation')).toBeHidden();
@@ -145,10 +149,12 @@ it('clear-list-confirm: phone clears ticked and unticked manual and recipe items
     expect(await savedData(page)).toEqual(expectedSaved);
     await page.reload();
     await expectItems(page, []);
+    await browserExpect(page.locator('#clear-shopping-list')).toBeHidden();
     await browserExpect(page.locator('#shopping-empty')).toBeVisible();
     await browserExpect(page.locator('#undo-remove')).toBeHidden();
     expect(await savedData(page)).toEqual(expectedSaved);
     await addOwnItem(page, 'New item');
+    await browserExpect(page.getByRole('button', { name: 'Clear list', exact: true })).toBeVisible();
     await browserExpect(page.locator('#undo-remove')).toBeHidden();
     await browserExpect(page.locator('#shopping-items li label')).toHaveText(['New item']);
   } finally {
@@ -178,12 +184,49 @@ it('clear-list-blocked-storage: refused clearing preserves every item, tick stat
     );
     await expectItems(page, mixedItems);
     await browserExpect(page.locator('#shopping-empty')).toBeHidden();
+    await browserExpect(page.getByRole('button', { name: 'Clear list', exact: true })).toBeVisible();
     await browserExpect(page.locator('#shopping-message')).toBeEmpty();
     await browserExpect(page.getByRole('button', { name: 'Undo last removal', exact: true })).toBeVisible();
     expect(await savedData(page)).toEqual(saved);
     await page.reload();
     await expectItems(page, mixedItems);
     expect(await savedData(page)).toEqual(saved);
+  } finally {
+    await context.close();
+  }
+}, 60_000);
+
+it('clear-list-visibility-count: phone hides clearing for empty lists and keeps the confirmation count current after adding, removing and undoing items', async () => {
+  const context = await phoneContext();
+  try {
+    const page = await context.newPage();
+    await page.goto(`${address}shopping-list/`);
+    await expectItems(page, []);
+    await browserExpect(page.locator('#clear-shopping-list')).toBeHidden();
+    await browserExpect(page.locator('#clear-list-confirmation')).toBeHidden();
+    await addOwnItem(page, 'Milk');
+    await browserExpect(page.getByRole('button', { name: 'Clear list', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Clear list', exact: true }).click();
+    await browserExpect(page.locator('#clear-list-question')).toHaveText('Remove all 1 item from your list?');
+    await addOwnItem(page, 'Soap');
+    await browserExpect(page.locator('#clear-list-question')).toHaveText('Remove all 2 items from your list?');
+    await page.getByRole('button', { name: 'Remove Soap', exact: true }).click();
+    await browserExpect(page.locator('#clear-list-question')).toHaveText('Remove all 1 item from your list?');
+    await page.getByRole('button', { name: 'Remove Milk', exact: true }).click();
+    await expectItems(page, []);
+    await browserExpect(page.locator('#clear-shopping-list')).toBeHidden();
+    await browserExpect(page.locator('#clear-list-confirmation')).toBeHidden();
+    await page.getByRole('button', { name: 'Undo last removal', exact: true }).click();
+    await expectItems(page, [{ text: 'Milk', checked: false }]);
+    await browserExpect(page.getByRole('button', { name: 'Clear list', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Clear list', exact: true }).click();
+    await browserExpect(page.locator('#clear-list-question')).toHaveText('Remove all 1 item from your list?');
+    await page.getByRole('button', { name: 'Clear every item', exact: true }).click();
+    await expectItems(page, []);
+    await browserExpect(page.locator('#clear-shopping-list')).toBeHidden();
+    await page.reload();
+    await expectItems(page, []);
+    await browserExpect(page.locator('#clear-shopping-list')).toBeHidden();
   } finally {
     await context.close();
   }
