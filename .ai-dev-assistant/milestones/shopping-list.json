@@ -1,6 +1,10 @@
 {
   "milestone": "shopping-list",
   "checks": {
+    "my-recipes-navigation": {
+      "test": "production-phone: static /recipe-box/ pages load assets and recipe, backup and shopping controls work on a phone",
+      "file": "src/production-site.test.ts"
+    },
     "clear-list-visibility-count": {
       "test": "clear-list-visibility-count: phone hides clearing for empty lists and keeps the confirmation count current after adding, removing and undoing items",
       "file": "src/shopping-clear.test.ts"

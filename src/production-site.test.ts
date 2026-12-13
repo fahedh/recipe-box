@@ -177,6 +177,7 @@ async function exerciseProduction(viewport: { width: number; height: number }): 
   try {
     await openDirectly(page, site.address);
     await browserExpect(page.locator('#recipe-count')).toHaveText('No recipes yet');
+    await browserExpect(page.getByRole('link', { name: 'My recipes', exact: true })).toHaveAttribute('href', 'recipes/');
     await followLink(page.getByRole('link', { name: 'My recipes', exact: true }));
     expect(new URL(page.url()).pathname).toBe('/recipe-box/recipes/');
     await auditAssets(page);
@@ -269,7 +270,9 @@ async function exerciseProduction(viewport: { width: number; height: number }): 
     await browserExpect(shopping.locator('li label')).toHaveText(['2 carrots', 'Dish soap']);
     await browserExpect(shopping.getByRole('checkbox', { name: '2 carrots', exact: true })).not.toBeChecked();
     await browserExpect(shopping.getByRole('checkbox', { name: 'Dish soap', exact: true })).toBeChecked();
-    await followLink(page.getByRole('link', { name: 'Recipes', exact: true }));
+    await browserExpect(page.getByRole('link', { name: 'My recipes', exact: true })).toHaveAttribute('href', '../recipes/');
+    await followLink(page.getByRole('link', { name: 'My recipes', exact: true }));
+    expect(new URL(page.url()).pathname).toBe('/recipe-box/recipes/');
     await browserExpect(page.locator('.recipe-row')).toHaveText(['Carrot soup', 'Rice']);
     await followLink(page.getByRole('link', { name: 'Carrot soup', exact: true }));
     await browserExpect(page.locator('#view-ingredients li')).toHaveText(['2 carrots', '1 onion']);
@@ -395,7 +398,7 @@ it('repair-online-keeps-data: existing recipes and checked and unchecked shoppin
     await page.reload();
     await expectShopping();
 
-    await followLink(page.getByRole('link', { name: 'Recipes', exact: true }));
+    await followLink(page.getByRole('link', { name: 'My recipes', exact: true }));
     await auditAssets(page);
     await browserExpect(page.locator('.recipe-row')).toHaveText(recipes.map((recipe) => recipe.name));
     await page.reload();
