@@ -1,6 +1,18 @@
 {
   "milestone": "shopping-list",
   "checks": {
+    "clear-list-cancel": {
+      "test": "clear-list-cancel: phone confirmation and cancellation write nothing and keep all items, tick states and removal undo",
+      "file": "src/shopping-clear.test.ts"
+    },
+    "clear-list-confirm": {
+      "test": "clear-list-confirm: phone clears ticked and unticked manual and recipe items, resets undo and stays empty after reload without changing recipes",
+      "file": "src/shopping-clear.test.ts"
+    },
+    "clear-list-blocked-storage": {
+      "test": "clear-list-blocked-storage: refused clearing preserves every item, tick state, count, recipes and removal undo and shows the save error",
+      "file": "src/shopping-clear.test.ts"
+    },
     "print-shopping-list": {
       "test": "print-shopping-list: phone and desktop print the current monochrome list without changing saved items or ticks",
       "file": "src/shopping-print.test.ts"
