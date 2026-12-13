@@ -177,7 +177,7 @@ async function exerciseProduction(viewport: { width: number; height: number }): 
   try {
     await openDirectly(page, site.address);
     await browserExpect(page.locator('#recipe-count')).toHaveText('No recipes yet');
-    await followLink(page.getByRole('link', { name: 'Recipes', exact: true }));
+    await followLink(page.getByRole('link', { name: 'My recipes', exact: true }));
     expect(new URL(page.url()).pathname).toBe('/recipe-box/recipes/');
     await auditAssets(page);
     await page.getByRole('button', { name: 'Add your first recipe', exact: true }).click();

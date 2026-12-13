@@ -192,11 +192,11 @@ test('shopping list count and list stay unchanged when saving is blocked', async
 test('home page count updates when coming back after a change', async ({ page }) => {
   await page.goto('/');
   await setRecipes(page, 2);
-  await page.getByRole('link', { name: 'Recipes' }).click();
+  await page.getByRole('link', { name: 'My recipes', exact: true }).click();
   await page.goBack();
   await expect(page.locator('#recipe-count')).toHaveText('2 recipes saved');
 
-  await page.getByRole('link', { name: 'Recipes' }).click();
+  await page.getByRole('link', { name: 'My recipes', exact: true }).click();
   await setRecipes(page, 1);
   await page.goBack();
   await expect(page.locator('#recipe-count')).toHaveText('1 recipe saved');

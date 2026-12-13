@@ -63,7 +63,15 @@ export async function exerciseHomeSearch(
 
   // Change the stored recipes through the real form while Home is in history.
   await input.fill('olive oil');
-  await followLink(page.getByRole('link', { name: 'Recipes', exact: true }));
+  const myRecipes = page.getByRole('link', { name: 'My recipes', exact: true });
+  await expect(myRecipes).toHaveText('My recipes');
+  await expect(myRecipes).toHaveAttribute('href', 'recipes/');
+  await expect(myRecipes).toHaveClass('button');
+  await followLink(myRecipes);
+  await expect(page).toHaveURL(new URL('recipes/', home).href);
+  await expect(page.getByRole('heading', { name: 'Recipes', exact: true, level: 1 })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Saved recipes', exact: true })).toBeVisible();
+  await expect(page.locator('.recipe-row')).toHaveCount(12);
   await page.getByRole('button', { name: 'Add a recipe', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('New soup');
   await page.getByLabel('Ingredients', { exact: true }).fill('Olive oil');
@@ -81,7 +89,7 @@ export async function exerciseHomeSearch(
   await input.fill('olive oil');
   await expect(rows).toHaveText(['Saved recipe 1', 'New soup']);
 
-  await followLink(page.getByRole('link', { name: 'Recipes', exact: true }));
+  await followLink(page.getByRole('link', { name: 'My recipes', exact: true }));
   await followLink(page.getByRole('link', { name: 'New soup', exact: true }));
   await page.getByRole('button', { name: 'Delete recipe', exact: true }).click();
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
