@@ -53,6 +53,30 @@ export function removeItem(items: readonly ShoppingItem[], text: string): Shoppi
   return items.filter((item) => itemKey(item.text) !== itemKey(text)).map((item) => ({ ...item }));
 }
 
+/** Restore a cleared group around surviving original neighbours, keeping later additions.
+ * A re-added matching line becomes the original ticked entry in its original place.
+ * The page saves the result before consuming this recovery snapshot.
+ */
+export function restoreBoughtItems(items: readonly ShoppingItem[], before: readonly ShoppingItem[]): ShoppingItem[] {
+  const boughtKeys = new Set(before.filter((item) => item.checked).map((item) => itemKey(item.text)));
+  const next = items.filter((item) => !boughtKeys.has(itemKey(item.text))).map((item) => ({ ...item }));
+  const originalKeys = before.map((item) => itemKey(item.text));
+  for (const [index, item] of before.entries()) {
+    if (!item.checked) continue;
+    const laterKeys = new Set(originalKeys.slice(index + 1));
+    let position = next.findIndex((entry) => laterKeys.has(itemKey(entry.text)));
+    if (position === -1) {
+      const earlierKeys = new Set(originalKeys.slice(0, index));
+      position = 0;
+      for (const [currentIndex, entry] of next.entries()) {
+        if (earlierKeys.has(itemKey(entry.text))) position = currentIndex + 1;
+      }
+    }
+    next.splice(position, 0, { ...item });
+  }
+  return next;
+}
+
 /** Missing or damaged storage never crashes the page; valid entries remain usable. */
 export function loadShoppingList(store: KeyValueStore): ShoppingItem[] {
   try {
