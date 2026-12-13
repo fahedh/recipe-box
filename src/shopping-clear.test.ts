@@ -299,7 +299,8 @@ it('bought-save-safety', async () => {
     // Retry the same confirmation after storage becomes available, without reloading.
     await page.getByRole('button', { name: 'Remove bought items', exact: true }).click();
     await expectItems(page, [{ text: 'Soap', checked: false }]);
-    await browserExpect(page.getByRole('alert')).toBeEmpty();
+    // Empty errors are hidden by CSS and excluded from role lookups.
+    await browserExpect(page.locator('#shopping-error')).toBeEmpty();
     await browserExpect(page.locator('#bought-recovery-message')).toContainText('2 groups available to undo.');
 
     const beforeUndo = await savedData(page);
