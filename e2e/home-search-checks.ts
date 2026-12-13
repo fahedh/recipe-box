@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { followLink } from './navigation-checks';
 
 // Shared by the configured home-count check and npm test's built-site checks.
 // Call only with a fresh browser context owned by the check.
@@ -41,7 +42,7 @@ export async function exerciseHomeSearch(
   await expect(rows).toHaveText(['Saved recipe 1']);
   await expect(count).toHaveText('12 recipes saved');
   await expect(page.locator('#no-match')).toBeHidden();
-  await rows.first().click();
+  await followLink(rows.first());
   await expect(page.locator('#view-name')).toHaveText('Saved recipe 1');
   await expect(page.locator('#view-ingredients li')).toHaveText(['1 tbsp Olive   Oil']);
   await page.goBack();
@@ -62,7 +63,7 @@ export async function exerciseHomeSearch(
 
   // Change the stored recipes through the real form while Home is in history.
   await input.fill('olive oil');
-  await page.getByRole('link', { name: 'Recipes', exact: true }).click();
+  await followLink(page.getByRole('link', { name: 'Recipes', exact: true }));
   await page.getByRole('button', { name: 'Add a recipe', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('New soup');
   await page.getByLabel('Ingredients', { exact: true }).fill('Olive oil');
@@ -80,11 +81,11 @@ export async function exerciseHomeSearch(
   await input.fill('olive oil');
   await expect(rows).toHaveText(['Saved recipe 1', 'New soup']);
 
-  await page.getByRole('link', { name: 'Recipes', exact: true }).click();
-  await page.getByRole('link', { name: 'New soup', exact: true }).click();
+  await followLink(page.getByRole('link', { name: 'Recipes', exact: true }));
+  await followLink(page.getByRole('link', { name: 'New soup', exact: true }));
   await page.getByRole('button', { name: 'Delete recipe', exact: true }).click();
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
-  await page.getByRole('link', { name: 'Home', exact: true }).click();
+  await followLink(page.getByRole('link', { name: 'Home', exact: true }));
   await expect(count).toHaveText('12 recipes saved');
   await expect(rows).toHaveCount(12);
   await input.fill('olive oil');
