@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Shopping list - Recipe Box</title>
-    <script type="module" crossorigin src="../assets/shoppingList-DVNRSTiX.js"></script>
+    <script type="module" crossorigin src="../assets/shoppingList-4pCmR1VY.js"></script>
     <link rel="modulepreload" crossorigin href="../assets/recipes-C9r9GGdJ.js">
     <link rel="stylesheet" crossorigin href="../assets/recipes-6MI5GECL.css">
   </head>
@@ -39,9 +39,16 @@
         <div class="shopping-list-header">
           <h2 id="list-heading">Your list</h2>
           <button id="print-shopping-list" type="button">Print shopping list</button>
+          <button id="clear-bought-items" type="button" hidden>Clear bought items</button>
           <button id="clear-shopping-list" class="danger-button" type="button" hidden>Clear list</button>
         </div>
         <p class="muted">Tick items off as you shop.</p>
+        <div id="clear-bought-confirmation" class="backup" role="group" aria-labelledby="clear-bought-question" hidden>
+          <p id="clear-bought-question"></p>
+          <p>Unticked items and saved recipes will stay. You can undo this until you leave or reload this page.</p>
+          <button id="cancel-clear-bought" type="button">Cancel</button>
+          <button id="confirm-clear-bought" class="danger-button" type="button">Remove bought items</button>
+        </div>
         <div id="clear-list-confirmation" class="backup" role="group" aria-label="Confirm clearing your shopping list" hidden>
           <p id="clear-list-question"></p>
           <p>This includes ticked items and cannot be undone. Your saved recipes will stay.</p>
@@ -50,6 +57,11 @@
         </div>
         <p id="shopping-empty">Your list is empty. Pick recipes or add an item above.</p>
         <ul id="shopping-items" class="shopping-items"></ul>
+        <div id="bought-recovery" class="backup" hidden>
+          <p id="bought-recovery-message" role="status"></p>
+          <p>Undo restores the latest cleared group. Earlier groups can then be undone. Available until you leave or reload this page.</p>
+          <button id="undo-clear-bought" type="button">Undo clear bought items</button>
+        </div>
         <button id="undo-remove" type="button" hidden>Undo last removal</button>
       </section>
       <nav aria-label="Main">
