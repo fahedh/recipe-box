@@ -4,9 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Shopping list - Recipe Box</title>
-    <script type="module" crossorigin src="../assets/shoppingList-T5Y8JThr.js"></script>
-    <link rel="modulepreload" crossorigin href="../assets/recipes-D_dCATzz.js">
-    <link rel="stylesheet" crossorigin href="../assets/recipes-t8X8rWp2.css">
+    <script type="module" crossorigin src="../assets/shoppingList-DVNRSTiX.js"></script>
+    <link rel="modulepreload" crossorigin href="../assets/recipes-C9r9GGdJ.js">
+    <link rel="stylesheet" crossorigin href="../assets/recipes-6MI5GECL.css">
   </head>
   <body class="shopping-page">
     <main>
@@ -39,8 +39,15 @@
         <div class="shopping-list-header">
           <h2 id="list-heading">Your list</h2>
           <button id="print-shopping-list" type="button">Print shopping list</button>
+          <button id="clear-shopping-list" class="danger-button" type="button" hidden>Clear list</button>
         </div>
         <p class="muted">Tick items off as you shop.</p>
+        <div id="clear-list-confirmation" class="backup" role="group" aria-label="Confirm clearing your shopping list" hidden>
+          <p id="clear-list-question"></p>
+          <p>This includes ticked items and cannot be undone. Your saved recipes will stay.</p>
+          <button id="cancel-clear-list" type="button">Cancel</button>
+          <button id="confirm-clear-list" class="danger-button" type="button">Clear every item</button>
+        </div>
         <p id="shopping-empty">Your list is empty. Pick recipes or add an item above.</p>
         <ul id="shopping-items" class="shopping-items"></ul>
         <button id="undo-remove" type="button" hidden>Undo last removal</button>
@@ -48,7 +55,7 @@
       <nav aria-label="Main">
         <ul>
           <li><a class="button" href="../">Home</a></li>
-          <li><a class="button" href="../recipes/">Recipes</a></li>
+          <li><a class="button" href="../recipes/">My recipes</a></li>
         </ul>
       </nav>
     </main>

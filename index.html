@@ -4,21 +4,40 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Recipe Box</title>
-    <script type="module" crossorigin src="./assets/home-DPp6fIBP.js"></script>
-    <link rel="modulepreload" crossorigin href="./assets/recipes-D_dCATzz.js">
-    <link rel="stylesheet" crossorigin href="./assets/recipes-t8X8rWp2.css">
+    <script type="module" crossorigin src="./assets/home-D_otNPpA.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/recipes-C9r9GGdJ.js">
+    <link rel="modulepreload" crossorigin href="./assets/search-DNWWDk0V.js">
+    <link rel="stylesheet" crossorigin href="./assets/recipes-6MI5GECL.css">
   </head>
   <body>
     <main>
       <h1>Recipe Box</h1>
       <p class="muted">Your recipes and your shopping list, kept on this phone.</p>
-      <p id="recipe-count" class="recipe-count" role="status"></p>
+      <div class="search">
+        <label for="recipe-search">Find a recipe by an ingredient</label>
+        <div class="home-search-row">
+          <input
+            id="recipe-search"
+            type="text"
+            inputmode="search"
+            enterkeyhint="search"
+            autocomplete="off"
+            autocapitalize="off"
+            placeholder="eggs"
+          />
+          <p id="recipe-count" class="recipe-count" role="status"></p>
+        </div>
+      </div>
       <nav aria-label="Main">
         <ul>
-          <li><a class="button" href="recipes/">Recipes</a></li>
+          <li><a class="button" href="recipes/">My recipes</a></li>
           <li><a class="button" href="shopping-list/">Shopping list</a></li>
         </ul>
       </nav>
+      <section aria-label="Recipe search results">
+        <p id="no-match" class="no-match" role="status" hidden>No recipes use that ingredient</p>
+        <ul id="recipe-list" class="recipe-list"></ul>
+      </section>
     </main>
   </body>
 </html>

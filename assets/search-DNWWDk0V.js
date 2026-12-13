@@ -1,0 +1,1 @@
+function r(e){return e.trim().replace(/\s+/g," ").toLowerCase()}function s(e,n){const t=r(n);return t===""?!0:e.ingredients.some(i=>r(i).includes(t))}function o(e,n){return r(n)===""?e:e.filter(t=>s(t,n))}const c="No recipes use that ingredient";export{c as N,o as s};
