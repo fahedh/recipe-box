@@ -37,8 +37,15 @@
         <div class="shopping-list-header">
           <h2 id="list-heading">Your list</h2>
           <button id="print-shopping-list" type="button">Print shopping list</button>
+          <button id="clear-shopping-list" class="danger-button" type="button" hidden>Clear list</button>
         </div>
         <p class="muted">Tick items off as you shop.</p>
+        <div id="clear-list-confirmation" class="backup" role="group" aria-label="Confirm clearing your shopping list" hidden>
+          <p id="clear-list-question"></p>
+          <p>This includes ticked items and cannot be undone. Your saved recipes will stay.</p>
+          <button id="cancel-clear-list" type="button">Cancel</button>
+          <button id="confirm-clear-list" class="danger-button" type="button">Clear every item</button>
+        </div>
         <p id="shopping-empty">Your list is empty. Pick recipes or add an item above.</p>
         <ul id="shopping-items" class="shopping-items"></ul>
         <button id="undo-remove" type="button" hidden>Undo last removal</button>

@@ -34,6 +34,10 @@ const countLine = must<HTMLElement>('shopping-count');
 const undo = must<HTMLButtonElement>('undo-remove');
 const ownInput = must<HTMLInputElement>('own-item');
 const picker = must<HTMLFieldSetElement>('recipe-picker');
+const clear = must<HTMLButtonElement>('clear-shopping-list');
+const clearConfirmation = must<HTMLElement>('clear-list-confirmation');
+const clearQuestion = must<HTMLElement>('clear-list-question');
+const cancelClear = must<HTMLButtonElement>('cancel-clear-list');
 
 must<HTMLButtonElement>('print-shopping-list').addEventListener('click', () => {
   window.print();
@@ -50,8 +54,34 @@ function save(next: ShoppingItem[]): boolean {
   return true;
 }
 
+clear.addEventListener('click', () => {
+  if (items.length === 0) return;
+  clearConfirmation.hidden = false;
+  cancelClear.focus();
+});
+
+function closeClearConfirmation(): void {
+  clearConfirmation.hidden = true;
+  clear.focus();
+}
+
+cancelClear.addEventListener('click', closeClearConfirmation);
+
+must<HTMLButtonElement>('confirm-clear-list').addEventListener('click', () => {
+  if (clearConfirmation.hidden) return;
+  closeClearConfirmation();
+  if (!save([])) return;
+  removed = null;
+  message.textContent = 'Shopping list cleared.';
+  renderList();
+  ownInput.focus();
+});
+
 function renderList(focusIndex?: number): void {
   empty.hidden = items.length > 0;
+  clear.hidden = items.length === 0;
+  if (items.length === 0) clearConfirmation.hidden = true;
+  clearQuestion.textContent = `Remove all ${shoppingCountText(items.length)} from your list?`;
   countLine.textContent = shoppingCountText(items.length);
   undo.hidden = removed === null;
   list.replaceChildren(...items.map((item, index) => {
