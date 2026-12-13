@@ -6,6 +6,7 @@ import { chromium, expect as browserExpect, type Browser, type Page } from '@pla
 import { build } from 'vite';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { exerciseHomeSearch } from '../e2e/home-search-checks';
+import { followLink } from '../e2e/navigation-checks';
 
 const projectRoot = fileURLToPath(new URL('../', import.meta.url));
 const prefix = '/recipe-box/';
@@ -176,7 +177,7 @@ async function exerciseProduction(viewport: { width: number; height: number }): 
   try {
     await openDirectly(page, site.address);
     await browserExpect(page.locator('#recipe-count')).toHaveText('No recipes yet');
-    await page.getByRole('link', { name: 'Recipes', exact: true }).click();
+    await followLink(page.getByRole('link', { name: 'Recipes', exact: true }));
     expect(new URL(page.url()).pathname).toBe('/recipe-box/recipes/');
     await auditAssets(page);
     await page.getByRole('button', { name: 'Add your first recipe', exact: true }).click();
@@ -187,7 +188,7 @@ async function exerciseProduction(viewport: { width: number; height: number }): 
     await browserExpect(page.locator('.recipe-row')).toHaveText(['Family soup']);
     await page.reload();
     await browserExpect(page.locator('.recipe-row')).toHaveText(['Family soup']);
-    await page.getByRole('link', { name: 'Family soup', exact: true }).click();
+    await followLink(page.getByRole('link', { name: 'Family soup', exact: true }));
     const recipeAddress = page.url();
     await openDirectly(page, recipeAddress);
     await browserExpect(page.locator('#view-ingredients li')).toHaveText(['2 carrots', '1 onion']);
@@ -268,12 +269,12 @@ async function exerciseProduction(viewport: { width: number; height: number }): 
     await browserExpect(shopping.locator('li label')).toHaveText(['2 carrots', 'Dish soap']);
     await browserExpect(shopping.getByRole('checkbox', { name: '2 carrots', exact: true })).not.toBeChecked();
     await browserExpect(shopping.getByRole('checkbox', { name: 'Dish soap', exact: true })).toBeChecked();
-    await page.getByRole('link', { name: 'Recipes', exact: true }).click();
+    await followLink(page.getByRole('link', { name: 'Recipes', exact: true }));
     await browserExpect(page.locator('.recipe-row')).toHaveText(['Carrot soup', 'Rice']);
-    await page.getByRole('link', { name: 'Carrot soup', exact: true }).click();
+    await followLink(page.getByRole('link', { name: 'Carrot soup', exact: true }));
     await browserExpect(page.locator('#view-ingredients li')).toHaveText(['2 carrots', '1 onion']);
     await browserExpect(page.locator('#view-steps li')).toHaveText(['Chop the vegetables.', 'Simmer until soft.']);
-    await page.getByRole('link', { name: 'Home', exact: true }).click();
+    await followLink(page.getByRole('link', { name: 'Home', exact: true }));
     expect(new URL(page.url()).pathname).toBe(prefix);
     await browserExpect(page.locator('#recipe-count')).toHaveText('2 recipes saved');
     expect(failures).toEqual([]);
@@ -318,10 +319,10 @@ it('repair-online-search: built phone recipes match ingredients despite capitals
     await search.fill('  ChErRy    ToMaToEs  ');
     await browserExpect(page.locator('.recipe-row')).toHaveText(['Family lunch']);
     await browserExpect(page.locator('#no-match')).toBeHidden();
-    await page.getByRole('link', { name: 'Family lunch', exact: true }).click();
+    await followLink(page.getByRole('link', { name: 'Family lunch', exact: true }));
     await browserExpect(page.locator('#view-ingredients li')).toHaveText(['250 g cherry   tomatoes', '1 tin beans']);
     await browserExpect(page.locator('#view-steps li')).toHaveText(['Warm the beans.', 'Stir in the tomatoes.']);
-    await page.getByRole('link', { name: 'Back', exact: true }).click();
+    await followLink(page.getByRole('link', { name: 'Back', exact: true }));
 
     await search.fill('bananas');
     await browserExpect(page.locator('.recipe-row')).toHaveCount(0);
@@ -394,13 +395,13 @@ it('repair-online-keeps-data: existing recipes and checked and unchecked shoppin
     await page.reload();
     await expectShopping();
 
-    await page.getByRole('link', { name: 'Recipes', exact: true }).click();
+    await followLink(page.getByRole('link', { name: 'Recipes', exact: true }));
     await auditAssets(page);
     await browserExpect(page.locator('.recipe-row')).toHaveText(recipes.map((recipe) => recipe.name));
     await page.reload();
     await browserExpect(page.locator('.recipe-row')).toHaveText(recipes.map((recipe) => recipe.name));
     for (const recipe of recipes) {
-      await page.getByRole('link', { name: recipe.name, exact: true }).click();
+      await followLink(page.getByRole('link', { name: recipe.name, exact: true }));
       const expectRecipe = async (): Promise<void> => {
         await browserExpect(page.locator('#view-name')).toHaveText(recipe.name);
         await browserExpect(page.locator('#view-ingredients li')).toHaveText(recipe.ingredients);
@@ -409,9 +410,9 @@ it('repair-online-keeps-data: existing recipes and checked and unchecked shoppin
       await expectRecipe();
       await page.reload();
       await expectRecipe();
-      await page.getByRole('link', { name: 'Back', exact: true }).click();
+      await followLink(page.getByRole('link', { name: 'Back', exact: true }));
     }
-    await page.getByRole('link', { name: 'Shopping list', exact: true }).click();
+    await followLink(page.getByRole('link', { name: 'Shopping list', exact: true }));
     await expectShopping();
     await page.reload();
     await expectShopping();
