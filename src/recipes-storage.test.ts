@@ -1,28 +1,50 @@
-import { chromium, expect as browserExpect, type Browser, type Page } from '@playwright/test';
-import { createServer } from 'vite';
-import { expect, it } from 'vitest';
+import { chromium, expect as browserExpect, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { createServer, type ViteDevServer } from 'vite';
+import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
 import { CHANGED_KEY, STORAGE_KEY } from './recipes';
 
-async function withRecipesPage(check: (page: Page) => Promise<void>): Promise<void> {
+let server: ViteDevServer | undefined;
+let browser: Browser;
+let context: BrowserContext | undefined;
+
+beforeAll(async () => {
+  // Cold startup has its own budget, separate from the page interactions.
   // Own a server from this task's files; never reuse the PC's preview on port 5173.
-  const server = await createServer({
+  server = await createServer({
     configFile: false,
     server: { host: '127.0.0.1', port: 5175, strictPort: true },
   });
-  let browser: Browser | undefined;
+  await server.listen();
+  // Match the existing npm-test browser check, without adding a browser download.
+  browser = await chromium.launch({ channel: process.platform === 'win32' ? 'msedge' : 'chrome' });
+}, 60_000);
+
+afterEach(async () => {
+  // Vitest runs this even on timeout; closing the page interrupts pending actions.
+  // A finally inside the timed test alone can still be waiting when the next starts.
+  const finishedContext = context;
+  context = undefined;
+  await finishedContext?.close();
+});
+
+afterAll(async () => {
   try {
-    await server.listen();
-    // Match the existing npm-test browser check, without adding a browser download.
-    browser = await chromium.launch({ channel: process.platform === 'win32' ? 'msedge' : 'chrome' });
-    const page = await browser.newPage({ viewport: { width: 360, height: 740 } });
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
-    await check(page);
-    expect(errors).toEqual([]);
-  } finally {
     await browser?.close();
-    await server.close();
+  } finally {
+    await server?.close();
   }
+});
+
+async function withRecipesPage(check: (page: Page) => Promise<void>): Promise<void> {
+  context = await browser.newContext({ viewport: { width: 360, height: 740 } });
+  // Outside the Playwright runner, actions otherwise default to no timeout.
+  context.setDefaultTimeout(10_000);
+  context.setDefaultNavigationTimeout(10_000);
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await check(page);
+  expect(errors).toEqual([]);
 }
 
 it('blocked-recipe-storage: a throwing localStorage getter keeps Add, draft saving and backup controls usable', async () => {
