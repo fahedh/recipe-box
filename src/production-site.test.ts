@@ -383,11 +383,16 @@ it('repair-online-keeps-data: existing recipes and checked and unchecked shoppin
     watchLoads(page, failures);
     const shopping = page.getByRole('region', { name: 'Your list', exact: true });
     const expectShopping = async (): Promise<void> => {
+      await browserExpect(page.locator('#shopping-count')).toHaveText('3 items');
       await browserExpect(shopping.locator('li label')).toHaveText(items.map((item) => item.text));
       for (const item of items) {
         await browserExpect(shopping.getByRole('checkbox', { name: item.text, exact: true }))
           .toBeChecked({ checked: item.checked });
       }
+      expect(await page.evaluate(() => ({
+        recipes: localStorage.getItem('recipe-box:v1'),
+        shopping: localStorage.getItem('recipe-box:shopping-list:v1'),
+      }))).toEqual({ recipes: JSON.stringify(recipes), shopping: JSON.stringify(items) });
     };
     await openDirectly(page, site.address);
     await browserExpect(page.locator('#recipe-count')).toHaveText('2 recipes saved');
@@ -425,6 +430,128 @@ it('repair-online-keeps-data: existing recipes and checked and unchecked shoppin
       shopping: localStorage.getItem('recipe-box:shopping-list:v1'),
     }))).toEqual({ recipes: JSON.stringify(recipes), shopping: JSON.stringify(items) });
     expect(failures).toEqual([]);
+  } finally {
+    await context.close();
+  }
+}, 60_000);
+
+it('shopping-total-labels: built phone top shows Your list is empty, 1 item and 8 items', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true,
+  });
+  try {
+    const page = await context.newPage();
+    await openDirectly(page, `${site.address}shopping-list/`);
+    const count = page.locator('#shopping-count');
+    await browserExpect(count).toHaveText('Your list is empty');
+    await browserExpect(count).toBeVisible();
+    // The same top status line carries both the empty and numeric wording.
+    expect(await count.evaluate((element) => element.previousElementSibling?.tagName)).toBe('H1');
+    await page.getByLabel('Item', { exact: true }).fill('Milk');
+    await page.getByRole('button', { name: 'Add item', exact: true }).click();
+    await browserExpect(count).toHaveText('1 item');
+    for (const item of ['Soap', 'Eggs', 'Bread', 'Rice', 'Apples', 'Tea', 'Oats']) {
+      await page.getByLabel('Item', { exact: true }).fill(item);
+      await page.getByRole('button', { name: 'Add item', exact: true }).click();
+    }
+    await browserExpect(count).toHaveText('8 items');
+    await page.reload();
+    await browserExpect(count).toHaveText('8 items');
+  } finally {
+    await context.close();
+  }
+}, 60_000);
+
+it('shopping-total-includes-ticks: built phone total stays unchanged when all items are ticked then unticked', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true,
+  });
+  try {
+    const page = await context.newPage();
+    await openDirectly(page, `${site.address}shopping-list/`);
+    for (const item of ['Milk', 'Soap']) {
+      await page.getByLabel('Item', { exact: true }).fill(item);
+      await page.getByRole('button', { name: 'Add item', exact: true }).click();
+    }
+    const count = page.locator('#shopping-count');
+    await browserExpect(count).toHaveText('2 items');
+    for (const item of ['Milk', 'Soap']) {
+      await page.getByRole('checkbox', { name: item, exact: true }).check();
+      await browserExpect(count).toHaveText('2 items');
+    }
+    await page.reload();
+    await browserExpect(count).toHaveText('2 items');
+    for (const item of ['Milk', 'Soap']) {
+      const checkbox = page.getByRole('checkbox', { name: item, exact: true });
+      await browserExpect(checkbox).toBeChecked();
+      await checkbox.uncheck();
+      await browserExpect(count).toHaveText('2 items');
+    }
+    await page.reload();
+    await browserExpect(count).toHaveText('2 items');
+    for (const item of ['Milk', 'Soap']) {
+      await browserExpect(page.getByRole('checkbox', { name: item, exact: true })).not.toBeChecked();
+    }
+  } finally {
+    await context.close();
+  }
+}, 60_000);
+
+it('shopping-total-updates: built phone total follows recipe and manual additions, removal, undo, clearing and reopening empty', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true,
+    storageState: {
+      cookies: [],
+      origins: [{
+        origin: new URL(site.address).origin,
+        localStorage: [{ name: 'recipe-box:v1', value: JSON.stringify([{
+          id: 'soup', name: 'Soup', ingredients: ['2 carrots', '1 onion'],
+          steps: ['Simmer.'], updatedAt: 1,
+        }]) }],
+      }],
+    },
+  });
+  try {
+    const page = await context.newPage();
+    await openDirectly(page, `${site.address}shopping-list/`);
+    const count = page.locator('#shopping-count');
+    await browserExpect(count).toHaveText('Your list is empty');
+    await page.getByRole('checkbox', { name: 'Soup', exact: true }).check();
+    await page.getByRole('button', { name: 'Add ingredients', exact: true }).click();
+    await browserExpect(count).toHaveText('2 items');
+    await page.getByLabel('Item', { exact: true }).fill('Milk');
+    await page.getByRole('button', { name: 'Add item', exact: true }).click();
+    await browserExpect(count).toHaveText('3 items');
+    await page.getByRole('button', { name: 'Remove 1 onion', exact: true }).click();
+    await browserExpect(count).toHaveText('2 items');
+    await page.getByRole('button', { name: 'Undo last removal', exact: true }).click();
+    await browserExpect(count).toHaveText('3 items');
+    await page.getByRole('button', { name: 'Remove 1 onion', exact: true }).click();
+    await browserExpect(count).toHaveText('2 items');
+    await page.getByRole('button', { name: 'Remove 2 carrots', exact: true }).click();
+    await browserExpect(count).toHaveText('1 item');
+    await page.getByRole('button', { name: 'Remove Milk', exact: true }).click();
+    await browserExpect(count).toHaveText('Your list is empty');
+    const afterRemoval = await context.newPage();
+    await openDirectly(afterRemoval, `${site.address}shopping-list/`);
+    await browserExpect(afterRemoval.locator('#shopping-count')).toHaveText('Your list is empty');
+    await afterRemoval.close();
+    await page.getByRole('button', { name: 'Undo last removal', exact: true }).click();
+    await browserExpect(count).toHaveText('1 item');
+    await page.reload();
+    await browserExpect(count).toHaveText('1 item');
+    await page.getByRole('button', { name: 'Clear list', exact: true }).click();
+    await browserExpect(page.locator('#clear-list-question')).toHaveText('Remove all 1 item from your list?');
+    await page.getByRole('button', { name: 'Clear every item', exact: true }).click();
+    await browserExpect(count).toHaveText('Your list is empty');
+    await browserExpect(page.locator('#shopping-items li')).toHaveCount(0);
+    await page.reload();
+    await browserExpect(count).toHaveText('Your list is empty');
+    await page.close();
+    const reopened = await context.newPage();
+    await openDirectly(reopened, `${site.address}shopping-list/`);
+    await browserExpect(reopened.locator('#shopping-count')).toHaveText('Your list is empty');
+    await browserExpect(reopened.locator('#shopping-items li')).toHaveCount(0);
   } finally {
     await context.close();
   }

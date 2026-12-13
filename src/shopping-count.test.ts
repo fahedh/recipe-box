@@ -26,7 +26,7 @@ const recipes: Recipe[] = [
   { id: 'rice', name: 'Rice', ingredients: ['water', 'Rice'], steps: ['Cook'], updatedAt: 2 },
 ];
 
-/** The words the page shows for the list as it is saved now (what a reload would show). */
+/** The numeric wording for the saved list, also used by clear confirmation. */
 function shownAfterReload(store: KeyValueStore): string {
   return shoppingCountText(loadShoppingList(store).length);
 }

@@ -67,7 +67,9 @@ async function prepareMixedList(page: Page): Promise<void> {
 
 async function expectItems(page: Page, items: ShoppingItem[]): Promise<void> {
   await browserExpect(page.locator('#shopping-items li label')).toHaveText(items.map((item) => item.text));
-  await browserExpect(page.locator('#shopping-count')).toHaveText(`${items.length} ${items.length === 1 ? 'item' : 'items'}`);
+  await browserExpect(page.locator('#shopping-count')).toHaveText(
+    items.length === 0 ? 'Your list is empty' : `${items.length} ${items.length === 1 ? 'item' : 'items'}`,
+  );
   for (const item of items) {
     await browserExpect(page.getByRole('checkbox', { name: item.text, exact: true }))
       .toBeChecked({ checked: item.checked });
