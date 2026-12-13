@@ -82,7 +82,7 @@ function renderList(focusIndex?: number): void {
   clear.hidden = items.length === 0;
   if (items.length === 0) clearConfirmation.hidden = true;
   clearQuestion.textContent = `Remove all ${shoppingCountText(items.length)} from your list?`;
-  countLine.textContent = shoppingCountText(items.length);
+  countLine.textContent = items.length === 0 ? 'Your list is empty' : shoppingCountText(items.length);
   undo.hidden = removed === null;
   list.replaceChildren(...items.map((item, index) => {
     const row = document.createElement('li');

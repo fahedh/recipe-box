@@ -45,7 +45,7 @@ test('home page shows the saved recipe count with the right words', async ({ pag
 test('shopping list shows its item count through add, duplicate, tick, remove, undo and reload', async ({ page }) => {
   await page.goto('/shopping-list/');
   const count = page.locator('#shopping-count');
-  await expect(count).toHaveText('0 items');
+  await expect(count).toHaveText('Your list is empty');
 
   await page.getByLabel('Item', { exact: true }).fill('Milk');
   await page.getByRole('button', { name: 'Add item' }).click();

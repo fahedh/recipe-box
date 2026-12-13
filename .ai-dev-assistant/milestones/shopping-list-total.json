@@ -1,0 +1,21 @@
+{
+  "milestone": "shopping-list-total",
+  "checks": {
+    "shopping-total-labels": {
+      "test": "shopping-total-labels: built phone top shows Your list is empty, 1 item and 8 items",
+      "file": "src/production-site.test.ts"
+    },
+    "shopping-total-includes-ticks": {
+      "test": "shopping-total-includes-ticks: built phone total stays unchanged when all items are ticked then unticked",
+      "file": "src/production-site.test.ts"
+    },
+    "shopping-total-updates": {
+      "test": "shopping-total-updates: built phone total follows recipe and manual additions, removal, undo, clearing and reopening empty",
+      "file": "src/production-site.test.ts"
+    },
+    "shopping-total-keeps-data": {
+      "test": "repair-online-keeps-data: existing recipes and checked and unchecked shopping items survive built phone page visits and reloads",
+      "file": "src/production-site.test.ts"
+    }
+  }
+}
