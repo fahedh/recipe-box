@@ -335,6 +335,13 @@ a.recipe-row:focus-visible {
 }
 
 /* Shopping: generous checkboxes and rows that still fit a narrow phone. */
+.shopping-count {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
 .shopping-section {
   margin: 1.5rem 0;
 }

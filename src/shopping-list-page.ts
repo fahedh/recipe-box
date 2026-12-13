@@ -33,6 +33,7 @@ const message = must<HTMLElement>('shopping-message');
 const error = must<HTMLElement>('shopping-error');
 const empty = must<HTMLElement>('shopping-empty');
 const countLine = must<HTMLElement>('shopping-count');
+const boughtCountLine = must<HTMLElement>('shopping-bought-count');
 const undo = must<HTMLButtonElement>('undo-remove');
 const ownInput = must<HTMLInputElement>('own-item');
 const picker = must<HTMLFieldSetElement>('recipe-picker');
@@ -90,6 +91,9 @@ must<HTMLButtonElement>('confirm-clear-list').addEventListener('click', () => {
 
 function updateBoughtControls(): void {
   const count = items.filter((item) => item.checked).length;
+  // Also called after ticking without rebuilding rows, so checkbox focus stays put.
+  boughtCountLine.hidden = items.length === 0;
+  boughtCountLine.textContent = items.length === 0 ? '' : `${count} of ${items.length} bought`;
   clearBought.hidden = items.length === 0;
   boughtQuestion.textContent = `Remove ${shoppingCountText(count)} ticked as bought?`;
   if (count === 0) boughtConfirmation.hidden = true;

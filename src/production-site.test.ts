@@ -442,11 +442,13 @@ it('shopping-total-labels: built phone top shows Your list is empty, 1 item and 
   try {
     const page = await context.newPage();
     await openDirectly(page, `${site.address}shopping-list/`);
-    const count = page.locator('#shopping-count');
+    const status = page.locator('.shopping-count');
+    const count = status.locator('#shopping-count');
     await browserExpect(count).toHaveText('Your list is empty');
     await browserExpect(count).toBeVisible();
     // The same top status line carries both the empty and numeric wording.
-    expect(await count.evaluate((element) => element.previousElementSibling?.tagName)).toBe('H1');
+    await browserExpect(status).toHaveAttribute('role', 'status');
+    expect(await status.evaluate((element) => element.previousElementSibling?.tagName)).toBe('H1');
     await page.getByLabel('Item', { exact: true }).fill('Milk');
     await page.getByRole('button', { name: 'Add item', exact: true }).click();
     await browserExpect(count).toHaveText('1 item');
