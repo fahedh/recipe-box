@@ -1,0 +1,21 @@
+{
+  "milestone": "shopping-bought-count",
+  "checks": {
+    "bought-count-labels": {
+      "test": "bought-count-labels",
+      "file": "src/shopping-bought-count.test.ts"
+    },
+    "bought-count-updates": {
+      "test": "bought-count-updates",
+      "file": "src/shopping-bought-count.test.ts"
+    },
+    "bought-count-empty": {
+      "test": "bought-count-empty",
+      "file": "src/shopping-bought-count.test.ts"
+    },
+    "bought-count-keeps-data": {
+      "test": "bought-count-keeps-data",
+      "file": "src/shopping-bought-count.test.ts"
+    }
+  }
+}
